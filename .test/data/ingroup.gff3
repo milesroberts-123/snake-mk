@@ -1,0 +1,5 @@
+##gff-version 3
+hap1_scaffold_1	synthetic	CDS	101	280	.	+	0	ID=hap1.g1.t1.cds;Parent=hap1.g1.t1
+hap1_scaffold_2	synthetic	CDS	101	175	.	-	0	ID=hap1.g2.t1.cds;Parent=hap1.g2.t1
+hap1_scaffold_2	synthetic	CDS	266	325	.	-	0	ID=hap1.g2.t1.cds;Parent=hap1.g2.t1
+hap1_scaffold_2	synthetic	CDS	426	545	.	+	0	ID=hap1.g3.t1.cds;Parent=hap1.g3.t1

@@ -1,0 +1,24 @@
+# Test case for the workflow catalog: `snakemake --sdm conda --cores 2`.
+#
+# The data are synthetic (see make_fixtures.py) and small enough to run in
+# seconds once the conda environments exist.
+#
+# This file composes the workflow itself instead of including
+# ../workflow/Snakefile, so that `rule all` is defined in the main Snakefile
+# and a bare `snakemake` here runs the whole test case.
+
+import os
+
+WORKFLOW_ROOT = os.path.abspath("../workflow")
+
+configfile: "config/config.yaml"
+
+include: os.path.join(WORKFLOW_ROOT, "rules/common.smk")
+
+
+rule all:
+    input:
+        MKA.tables
+
+
+include: os.path.join(WORKFLOW_ROOT, "rules/mk.smk")

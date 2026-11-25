@@ -1,0 +1,12 @@
+usage:
+  mandatory-flags:
+    desc: |
+      Run from the repository root after editing config/config.yaml. The
+      workflow needs the conda (or apptainer) software stack; add --cores for
+      local execution or use a cluster profile for larger runs.
+    flags: "--sdm conda --cores all"
+  software-stack-deployment:
+    conda: true
+    apptainer: true
+    apptainer+conda: true
+    report: false

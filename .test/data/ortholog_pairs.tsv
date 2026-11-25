@@ -1,0 +1,4 @@
+orthogroup	ingroup_transcript	outgroup_transcript	ingroup_gene	outgroup_gene
+OG0001	hap1.g1.t1	linanthus.g1.t1	hap1.g1	linanthus.g1
+OG0002	hap1.g2.t1	linanthus.g2.t1	hap1.g2	linanthus.g2
+OG0003	hap1.g3.t1	linanthus.g3.t1	hap1.g3	linanthus.g3

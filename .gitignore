@@ -1,0 +1,25 @@
+# Snakemake
+.snakemake/
+*.snakemake/
+
+# Test outputs and environments
+.test/results/
+.test/.snakemake/
+.test/logs/
+
+# Results
+results/
+logs/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# pysam indexes created during runs
+*.fai

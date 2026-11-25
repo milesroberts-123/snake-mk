@@ -1,0 +1,39 @@
+name: Test workflow
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash -el {0}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: conda-incubator/setup-miniconda@v3
+        with:
+          miniforge-version: latest
+          use-mamba: true
+
+      - name: Install Snakemake
+        run: mamba install -c conda-forge -c bioconda snakemake-minimal
+
+      - name: Check the ortholog pair parser
+        run: python3 .test/check_pairs_parser.py
+
+      - name: Lint
+        working-directory: .test
+        run: snakemake --lint
+
+      - name: Run the test case
+        working-directory: .test
+        run: snakemake --sdm conda --cores 2 --printshellcmds
+
+      - name: Check the expected statistics
+        run: python3 .test/check_expected.py .test

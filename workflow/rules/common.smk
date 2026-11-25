@@ -86,12 +86,12 @@ else:
     )
 
 if ORTHO_MODE == "run":
-    ORTHO_DIR = RESULTS + "/orthofinder"
-    ORTHO_RESULTS = ORTHO_DIR + "/OrthoFinder"
-    ORTHO_PROTEOMES = ORTHO_DIR + "/proteomes"
+    ORTHO_DIR = os.path.join(RESULTS, "orthofinder")
+    ORTHO_RESULTS = os.path.join(ORTHO_DIR, "OrthoFinder")
+    ORTHO_PROTEOMES = os.path.join(ORTHO_DIR, "proteomes")
 
 
-RESULT_ORTHO_PAIRS = RESULTS + "/ortholog_pairs.tsv"
+RESULT_ORTHO_PAIRS = os.path.join(RESULTS, "ortholog_pairs.tsv")
 
 
 class _MK:
@@ -99,26 +99,26 @@ class _MK:
 
     def __init__(self):
         self.pairs = ORTHO_PAIRS or RESULT_ORTHO_PAIRS
-        self.alignments = RESULTS + "/alignments"
-        self.divergence = RESULTS + "/divergence.tsv"
-        self.divergence_failures = RESULTS + "/divergence_failures.tsv"
-        self.dnds = RESULTS + "/dnds.tsv"
-        self.poly_dir = RESULTS + "/polymorphism"
-        self.sites = self.poly_dir + "/polymorphic_sites.tsv"
-        self.pooled = self.poly_dir + "/pooled_polymorphism.tsv"
-        self.stats_pooled = RESULTS + "/mk_stats_pooled.tsv"
+        self.alignments = os.path.join(RESULTS, "alignments")
+        self.divergence = os.path.join(RESULTS, "divergence.tsv")
+        self.divergence_failures = os.path.join(RESULTS, "divergence_failures.tsv")
+        self.dnds = os.path.join(RESULTS, "dnds.tsv")
+        self.poly_dir = os.path.join(RESULTS, "polymorphism")
+        self.sites = os.path.join(self.poly_dir, "polymorphic_sites.tsv")
+        self.pooled = os.path.join(self.poly_dir, "pooled_polymorphism.tsv")
+        self.stats_pooled = os.path.join(RESULTS, "mk_stats_pooled.tsv")
 
     def cds(self, species):
-        return "{0}/cds/{1}.fna".format(RESULTS, species)
+        return os.path.join(RESULTS, "cds", "{0}.fna".format(species))
 
     def cds_map(self, species):
-        return "{0}/cds/{1}_map.tsv".format(RESULTS, species)
+        return os.path.join(RESULTS, "cds", "{0}_map.tsv".format(species))
 
     def pool_poly(self, pool):
-        return "{0}/{1}_polymorphism.tsv".format(self.poly_dir, pool)
+        return os.path.join(self.poly_dir, "{0}_polymorphism.tsv".format(pool))
 
     def stats(self, pool):
-        return "{0}/mk_stats_{1}.tsv".format(RESULTS, pool)
+        return os.path.join(RESULTS, "mk_stats_{0}.tsv".format(pool))
 
     @property
     def tables(self):

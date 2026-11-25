@@ -21,7 +21,7 @@ if ORTHO_MODE == "run":
         input:
             lambda wc: SPECIES[wc.species]["proteome"]
         output:
-            ORTHO_PROTEOMES + "/{species}.faa"
+            os.path.join(ORTHO_PROTEOMES, "{species}.faa")
         params:
             prefix=lambda wc: wc.species + ".",
             proteomes=ORTHO_PROTEOMES,
@@ -39,7 +39,7 @@ if ORTHO_MODE == "run":
         # gene trees and the phylogenetically rooted orthogroups (N0.tsv),
         # which the pair-table parser prefers when it exists.
         input:
-            expand(ORTHO_PROTEOMES + "/{species}.faa", species=list(SPECIES)),
+            expand(os.path.join(ORTHO_PROTEOMES, "{species}.faa"), species=list(SPECIES)),
         output:
             directory(ORTHO_RESULTS),
         conda:
@@ -174,7 +174,7 @@ rule mk_polymorphism:
         pooled=MKA.pooled,
         sites=MKA.sites,
         per_pool=expand(
-            MKA.poly_dir + "/{pool}_polymorphism.tsv", pool=POOL_IDS
+            os.path.join(MKA.poly_dir, "{pool}_polymorphism.tsv"), pool=POOL_IDS
         ),
     conda:
         os.path.join(ENVS_DIR, "mk.yaml")
@@ -237,7 +237,7 @@ rule mk_codeml:
     params:
         ingroup=INGROUP,
         outgroup=OUTGROUP,
-        workdir=RESULTS + "/codeml",
+        workdir=os.path.join(RESULTS, "codeml"),
         scripts=SCRIPTS_DIR,
     shell:
         """
@@ -261,7 +261,7 @@ rule mk_stats:
         divergence=MKA.divergence,
         pooled=MKA.pooled,
         per_pool=expand(
-            MKA.poly_dir + "/{pool}_polymorphism.tsv", pool=POOL_IDS
+            os.path.join(MKA.poly_dir, "{pool}_polymorphism.tsv"), pool=POOL_IDS
         ),
     output:
         pooled=MKA.stats_pooled,

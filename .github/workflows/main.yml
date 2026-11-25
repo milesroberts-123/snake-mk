@@ -1,13 +1,13 @@
-name: Test workflow
+name: Lint scaffold
 
 on:
   push:
-    branches: [main]
+    branches: [boilerplate]
   pull_request:
   workflow_dispatch:
 
 jobs:
-  test:
+  lint:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -24,16 +24,15 @@ jobs:
       - name: Install Snakemake
         run: mamba install -c conda-forge -c bioconda snakemake-minimal
 
-      - name: Check the ortholog pair parser
-        run: python3 .test/check_pairs_parser.py
-
       - name: Lint
         working-directory: .test
         run: snakemake --lint
 
-      - name: Run the test case
+      - name: Dry run
         working-directory: .test
-        run: snakemake --sdm conda --cores 2 --printshellcmds
+        run: snakemake -n --cores 1
 
-      - name: Check the expected statistics
-        run: python3 .test/check_expected.py .test
+      # TODO: re-enable once the rules and scripts are implemented
+      # - name: Run the test case
+      #   working-directory: .test
+      #   run: snakemake --sdm conda --cores 2

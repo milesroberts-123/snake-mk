@@ -28,8 +28,9 @@ include: os.path.join(WORKFLOW_ROOT, "rules/common.smk")
 
 
 rule all:
+    # TODO: list the outputs you want, e.g. MKA.tables
     input:
-        MKA.tables
+        []
 
 
 include: os.path.join(WORKFLOW_ROOT, "rules/mk.smk")

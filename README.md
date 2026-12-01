@@ -10,6 +10,20 @@ Fisher exact test. Statistics are produced per pool and for the pooled site
 set. Pairwise codeml ω is reported alongside as a per-gene covariate; the MK
 counts do not depend on it.
 
+## TODO
+
+* Need to extract 1-to-1 orthologs based on orthofinder output: results/orthofinder/proteomes/OrthoFinder/Results_Nov30/Single_Copy_Orthologue_Sequences/
+
+* need to align protein sequences with mafft
+
+* need to convert to codon alignments with pal2nal
+
+* script to loop over every pair of pal2nal alignments, count Dn and Ds with path averaging, or could skip codons with edit distance of 2 or 3
+
+* need to map SNP calls on genome-wide coordinates to gene-level positions (1 is start of transcript)
+
+* need to count Pn/Ps based on SNP calls
+
 ## Method
 
 **Divergence (Dn/Ds).** 1:1 orthologs are codon-aligned with MAFFT + pal2nal.

@@ -1,54 +1,14 @@
-# Configuration for the McDonald-Kreitman workflow.
-# Every value here is documented in config/README.md.
-
 # --- species ---------------------------------------------------------------
-# Names must be unique; the ingroup is the species the pools were sequenced
-# from, the outgroup is the closer relative used for divergence.
+# Names must be unique; the ingroup is the species with polymorphism data
+# , the outgroup is the closer relative used for divergence.
 ingroup: ingroup
 outgroup: outgroup
 
 species:
   ingroup:
-    # genome used to slice CDS (must contain the scaffolds in the GFF3)
     fasta: data/ingroup.fasta
     gff3: data/ingroup.gff3
-    # protein fasta, headers = transcript IDs (e.g. gene.t1)
-    proteome: data/ingroup.faa
-    # added to scaffold names in the CDS map; set it when the SNP BED uses
-    # renamed scaffolds (grenedalf/vg prefixes), e.g. "hap1_"
-    chrom_prefix: ""
-    # representative transcript suffix; only these CDS are used
-    transcript_suffix: ".t1"
+    snps: data/pool1.snps.bed
   outgroup:
     fasta: data/outgroup.fasta
     gff3: data/outgroup.gff3
-    proteome: data/outgroup.faa
-    chrom_prefix: ""
-    transcript_suffix: ".t1"
-
-# --- pools -----------------------------------------------------------------
-# One SNP BED per pool: tab-separated `chrom start end alt`, 0-based
-# half-open, one row per site polymorphic in that pool. See
-# docs/derive-snps.md for generating these from a VCF or from grenedalf.
-pools:
-  pool1: data/pool1.snps.bed
-  # pool2: data/pool2.snps.bed
-
-# --- orthology -------------------------------------------------------------
-# Three mutually exclusive options, in order of precedence:
-#
-#   pairs    skip orthology entirely: a precomputed 1:1 table
-#   results  skip running OrthoFinder: parse an existing run
-#   run      run OrthoFinder on the species configured above
-#
-# `pairs` wins over `results`, and `results` over `run`.
-orthology:
-  pairs: data/ortholog_pairs.tsv
-
-  # results: results/orthofinder/OrthoFinder
-
-  # run:
-  #   # true  -> orthofinder -og: fast, similarity-based orthogroups
-  #   # false -> full run: gene trees and phylogenetically rooted
-  #   #          orthogroups (N0.tsv), slower and more accurate
-  #   og_only: true

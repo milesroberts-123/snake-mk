@@ -1,14 +1,8 @@
 # McDonald-Kreitman tests from pool-seq SNP sets.
 #
-# The workflow takes two annotated genomes that are 1:1 orthologs (ingroup and
-# outgroup) plus one SNP BED file per pool, and reports per-gene McDonald-
-# Kreitman statistics: alpha, neutrality index, direction of selection, and a
-# Fisher exact test, per pool and for the pooled site set.
-#
 # Input contract (see config/README.md):
-#   * species.<name>.{fasta,gff3,proteome}  annotation of each genome
-#   * pools.<ID>                            BED of polymorphic sites for that pool
-#   * orthology.{pairs,results,run}        1:1 orthologs: given, or computed here
+#   * species.<name>.{fasta,gff3}  annotation of each genome
+#   * species.<ingroup>.snps       BED of sites polymorphic in the ingroup
 #
 # Configuration lives in config/config.yaml; the samples are not hardcoded.
 
@@ -21,16 +15,12 @@ configfile: "config/config.yaml"
 # directory (the test case keeps its own config).
 WORKFLOW_ROOT = globals().get("WORKFLOW_ROOT") or workflow.basedir
 
-# common.smk only parses and validates the config; including it first lets
-# `rule all` be the first rule in the workflow, which makes it the default
-# target for a bare `snakemake` invocation.
-include: os.path.join(WORKFLOW_ROOT, "rules/common.smk")
-
+GROUPS = ["ingroup", "outgroup"]
 
 rule all:
-    # TODO: list the outputs you want, e.g. MKA.tables
     input:
-        []
+        "results/of.done"
+        #expand("results/degenotate/{group}_cds.fa", group=GROUPS)
 
 
 include: os.path.join(WORKFLOW_ROOT, "rules/mk.smk")

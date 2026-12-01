@@ -13,12 +13,10 @@ WORKFLOW_ROOT = os.path.abspath("../workflow")
 
 configfile: "config/config.yaml"
 
-include: os.path.join(WORKFLOW_ROOT, "rules/common.smk")
-
 
 rule all:
     input:
-        MKA.tables
+        expand("results/degenotate/{group}/cds.fa", group=list(config["species"]))
 
 
 include: os.path.join(WORKFLOW_ROOT, "rules/mk.smk")

@@ -12,7 +12,34 @@
 #   mk_codeml           optional pairwise codeml dN/dS
 #   mk_stats            alpha, NI, DoS, Fisher exact per gene
 #
-# Paths and validated config values come from rules/common.smk (MKA, SPECIES,
-# POOLS, POOL_IDS, INGROUP, OUTGROUP, ORTHO_MODE, ...).
+# Each rule reads its inputs from config/config.yaml directly, so a missing or
+# misspelled key fails at DAG construction.
 
-# TODO: rules
+GROUPS = ["ingroup", "outgroup"]
+
+rule prep_aa_fasta:
+    input:
+        gff3=lambda wc: config["species"][wc.group]["gff3"],
+        fasta=lambda wc: config["species"][wc.group]["fasta"],
+    output:
+        cds="results/degenotate/{group}_cds.fa",
+        aa="results/{group}_pep.fa",
+    log:
+        "logs/degenotate/{group}.log",
+    conda:
+        "../envs/degenotate.yaml"
+    shell:
+        """
+        degenotate.py -a {input.gff3} --overwrite -g {input.fasta} \
+            -l {output.cds} -la {output.aa} \
+            -o results/degenotate/{wildcards.group} > {log} 2>&1
+        """
+
+rule orthofinder:
+    input:
+        expand("results/{group}_pep.fa", group = GROUPS)
+    output:
+        touch("results/of.done")
+    conda: "../envs/orthofinder.yaml"
+    shell:
+        "orthofinder -f results/ -t {threads} -a {threads}"

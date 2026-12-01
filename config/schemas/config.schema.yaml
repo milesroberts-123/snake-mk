@@ -7,8 +7,6 @@ required:
   - ingroup
   - outgroup
   - species
-  - pools
-  - orthology
 additionalProperties: false
 properties:
   ingroup:
@@ -27,7 +25,7 @@ properties:
     minProperties: 2
     additionalProperties:
       type: object
-      required: [fasta, gff3, proteome]
+      required: [fasta, gff3]
       properties:
         fasta:
           type: string
@@ -37,57 +35,7 @@ properties:
           description: >-
             Annotation whose CDS features have a Parent transcript ending in
             transcript_suffix.
-        proteome:
+        snps:
           type: string
           description: >-
-            Protein FASTA with transcript IDs as headers, used by pal2nal.
-        chrom_prefix:
-          type: string
-          default: ""
-          description: >-
-            Prefix added to scaffold names in the CDS map, so they match the
-            SNP BED (e.g. "hap1_"). A wrong prefix yields zero Pn/Ps silently.
-        transcript_suffix:
-          type: string
-          default: ".t1"
-          description: >-
-            Representative transcript suffix; only CDS features whose Parent
-            ends with this suffix are used.
-  pools:
-    type: object
-    description: >-
-      Pool ID to SNP BED path. BED columns are chrom, start, end, alt with
-      0-based half-open coordinates and the ALT allele on the forward strand.
-    minProperties: 1
-    additionalProperties:
-      type: string
-  orthology:
-    type: object
-    description: >-
-      How 1:1 orthologs are obtained. `pairs` skips orthology entirely and
-      wins over `results`, which skips running OrthoFinder but parses an
-      existing run; `run` executes OrthoFinder on the configured species.
-    properties:
-      pairs:
-        type: string
-        description: >-
-          Tab-separated 1:1 ortholog table: orthogroup, ingroup_transcript,
-          outgroup_transcript, ingroup_gene, outgroup_gene. Nothing is
-          computed when this is set.
-      results:
-        type: string
-        description: >-
-          Existing OrthoFinder results directory (.../OrthoFinder or a single
-          Results_* directory). The newest run is used, preferring the
-          phylogenetically rooted N0.tsv over -og Orthogroups.tsv.
-      run:
-        type: object
-        description: Run OrthoFinder on the configured species.
-        properties:
-          og_only:
-            type: boolean
-            default: true
-            description: >-
-              true runs orthofinder -og (fast, similarity-based orthogroups);
-              false infers gene trees and phylogenetically rooted orthogroups
-              (N0.tsv), which is slower and more accurate.
+            List of SNPs called against ingroup reference genome

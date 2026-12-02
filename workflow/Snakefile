@@ -17,10 +17,10 @@ WORKFLOW_ROOT = globals().get("WORKFLOW_ROOT") or workflow.basedir
 
 GROUPS = ["ingroup", "outgroup"]
 
+include: os.path.join(WORKFLOW_ROOT, "rules/mk.smk")
+
 rule all:
     input:
-        "results/of.done"
+        all_sc_ogs
+        #"results/of.done"
         #expand("results/degenotate/{group}_cds.fa", group=GROUPS)
-
-
-include: os.path.join(WORKFLOW_ROOT, "rules/mk.smk")

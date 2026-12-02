@@ -1,23 +1,10 @@
-# Analysis rules for the McDonald-Kreitman chain.
-#
-# The reference implementation had these rules; fill them in yourself and keep
-# thread counts in the profile, never in the rule (a cluster profile must be
-# able to override them).
-#
-#   mk_ortholog_pairs   1:1 orthologs -> results/mk/ortholog_pairs.tsv
-#   mk_cds_extract      CDS + CDS->genome map per species
-#   mk_codon_align      MAFFT + pal2nal codon alignments per orthogroup
-#   mk_polymorphism     Pn/Ps per gene per pool from the SNP BEDs
-#   mk_divergence       Dn/Ds per gene from the codon alignments
-#   mk_codeml           optional pairwise codeml dN/dS
-#   mk_stats            alpha, NI, DoS, Fisher exact per gene
-#
-# Each rule reads its inputs from config/config.yaml directly, so a missing or
-# misspelled key fails at DAG construction.
+#################################################
+# Analysis rules for the McDonald-Kreitman test #
+#################################################
 
 GROUPS = ["ingroup", "outgroup"]
 
-rule prep_aa_fasta:
+rule degenotate:
     input:
         gff3=lambda wc: config["species"][wc.group]["gff3"],
         fasta=lambda wc: config["species"][wc.group]["fasta"],
@@ -35,11 +22,63 @@ rule prep_aa_fasta:
             -o results/degenotate/{wildcards.group} > {log} 2>&1
         """
 
-rule orthofinder:
+rule cat:
+    input: expand("results/degenotate/{group}_cds.fa", group = GROUPS)
+    output: "results/degenotate/all_cds.fa"
+    shell: "cat {input} > {output}"
+
+checkpoint orthofinder:
     input:
         expand("results/{group}_pep.fa", group = GROUPS)
     output:
-        touch("results/of.done")
+        directory("results/OrthoFinder/Results_checkpoint/Single_Copy_Orthologue_Sequences")
     conda: "../envs/orthofinder.yaml"
     shell:
-        "orthofinder -f results/ -t {threads} -a {threads}"
+        "orthofinder -f results/ -t {threads} -a {threads} -n checkpoint"
+
+# grab all files in an output directory
+def get_all_in_dir(output_dir):
+    files = sorted(glob.glob(os.path.join(str(output_dir), "*")))
+    if not files:
+        raise WorkflowError(f"no files under {output_dir}")
+    return [os.path.basename(f) for f in files]
+
+# get all single-copy orthogroups
+def all_sc_ogs(wildcards):
+    chk = checkpoints.orthofinder.get()
+    return expand("results/OrthoFinder/Results_checkpoint/Single_Copy_Orthologue_Sequences/{og}", og=get_all_in_dir(chk.output[0]))
+
+# grab CDS for peptides in orthogroup
+rule seqkit:
+    input:
+        og="results/OrthoFinder/Results_checkpoint/MultipleSequenceAlignments/{og}.fa",
+        cds="results/degenotate/all_cds.fa"
+    output:
+        f="results/seqkit/{og}.txt",
+        cds="results/seqkit/{og}.fa"
+    conda: "../envs/seqkit.yaml"
+    shell:
+        """
+        # create file of sequence names
+        seqkit seq -n {input.og} > {output.f}
+        # grab CDS matching 
+        seqkit grep -n -f {output.f} {input.cds} > {output.cds}
+        """
+
+# convert aa alignments to codon-based alignments
+rule pal2nal:
+    input:
+        aa="results/OrthoFinder/Results_checkpoint/MultipleSequenceAlignments/{og}.fa",
+        cds="results/seqkit/{og}.fa"
+    output: 
+        "results/pal2nal/{og}.fa"
+    conda: "../envs/pal2nal.yaml"
+    shell: 
+        "pal2nal.pl {input.aa} {input.cds} -nogap -output fasta > {output}"
+
+# calculate Dn and Ds with custom script
+
+# calculate Pn and Ps with custom script
+# for each SNP, grab the codon falls in
+# classify SNP as syn or nonsyn based on ALT allele
+# summarize classifications by transcript ID

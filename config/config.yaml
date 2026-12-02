@@ -6,9 +6,9 @@ outgroup: outgroup
 
 species:
   ingroup:
-    fasta: data/ingroup.fasta
-    gff3: data/ingroup.gff3
+    fasta: data/hap1.fasta
+    gff3: data/hap1.gff3
     snps: data/pool1.snps.bed
   outgroup:
-    fasta: data/outgroup.fasta
-    gff3: data/outgroup.gff3
+    fasta: data/hap2.fasta
+    gff3: data/hap2.gff3

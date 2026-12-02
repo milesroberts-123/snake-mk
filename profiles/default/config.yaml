@@ -26,5 +26,5 @@ set-resources:
     cpus_per_task: 32
     runtime: 1440
   degenotate:
-    cpus_per_task: 2
+    cpus_per_task: 8
     runtime: 120

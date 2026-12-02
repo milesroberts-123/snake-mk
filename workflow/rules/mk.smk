@@ -1,6 +1,7 @@
 #################################################
 # Analysis rules for the McDonald-Kreitman test #
 #################################################
+import glob
 
 GROUPS = ["ingroup", "outgroup"]
 

@@ -5,9 +5,20 @@ import glob
 
 GROUPS = ["ingroup", "outgroup"]
 
+rule prefix_gff:
+    localrule: True
+    input:
+        gff3=lambda wc: config["species"][wc.group]["gff3"]
+    output:
+        "results/prefix_gff/{group}.gff3"
+    shell:
+        """
+        sed 's:ID=:ID={wildcards.group}.:g' {input.gff3} | sed 's:Parent=:Parent={wildcards.group}.:g' > {output}
+        """
+
 rule degenotate:
     input:
-        gff3=lambda wc: config["species"][wc.group]["gff3"],
+        gff3="results/prefix_gff/{group}.gff3",
         fasta=lambda wc: config["species"][wc.group]["fasta"],
     output:
         cds="results/degenotate/{group}_cds.fa",
@@ -38,16 +49,11 @@ checkpoint orthofinder:
         "orthofinder -f results/ -t {threads} -a {threads} -n checkpoint"
 
 # grab all files in an output directory
-def get_all_in_dir(output_dir):
+def get_sc_og(output_dir):
     files = sorted(glob.glob(os.path.join(str(output_dir), "*")))
     if not files:
         raise WorkflowError(f"no files under {output_dir}")
-    return [os.path.basename(f) for f in files]
-
-# get all single-copy orthogroups
-def all_sc_ogs(wildcards):
-    chk = checkpoints.orthofinder.get()
-    return expand("results/OrthoFinder/Results_checkpoint/Single_Copy_Orthologue_Sequences/{og}", og=get_all_in_dir(chk.output[0]))
+    return [os.path.basename(f).stem for f in files]
 
 # grab CDS for peptides in orthogroup
 rule seqkit:

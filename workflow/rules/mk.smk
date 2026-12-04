@@ -36,7 +36,7 @@ rule degenotate:
 
 rule cat:
     input: expand("results/degenotate/{group}_cds.fa", group = GROUPS)
-    output: "results/degenotate/all_cds.fa"
+    output: "results/cat/all_cds.fa"
     shell: "cat {input} > {output}"
 
 checkpoint orthofinder:
@@ -53,13 +53,13 @@ def get_sc_og(output_dir):
     files = sorted(glob.glob(os.path.join(str(output_dir), "*")))
     if not files:
         raise WorkflowError(f"no files under {output_dir}")
-    return [os.path.basename(f).stem for f in files]
+    return [os.path.splitext(os.path.basename(f))[0] for f in files]
 
 # grab CDS for peptides in orthogroup
 rule seqkit:
     input:
-        og="results/OrthoFinder/Results_checkpoint/MultipleSequenceAlignments/{og}.fa",
-        cds="results/degenotate/all_cds.fa"
+        og="results/OrthoFinder/Results_checkpoint/Single_Copy_Orthologue_Sequences/{og}.fa",
+        cds="results/cat/all_cds.fa"
     output:
         f="results/seqkit/{og}.txt",
         cds="results/seqkit/{og}.fa"
@@ -72,14 +72,23 @@ rule seqkit:
         seqkit grep -n -f {output.f} {input.cds} > {output.cds}
         """
 
+rule mafft:
+    input: "results/OrthoFinder/Results_checkpoint/Single_Copy_Orthologue_Sequences/{og}.fa"
+    output: "results/mafft/{og}.fa"
+    conda: "../envs/paml.yaml"
+    shell:
+        """
+        linsi {input} > {output}
+        """
+
 # convert aa alignments to codon-based alignments
 rule pal2nal:
     input:
-        aa="results/OrthoFinder/Results_checkpoint/MultipleSequenceAlignments/{og}.fa",
+        aa="results/mafft/{og}.fa",
         cds="results/seqkit/{og}.fa"
     output: 
         "results/pal2nal/{og}.fa"
-    conda: "../envs/pal2nal.yaml"
+    conda: "../envs/paml.yaml"
     shell: 
         "pal2nal.pl {input.aa} {input.cds} -nogap -output fasta > {output}"
 

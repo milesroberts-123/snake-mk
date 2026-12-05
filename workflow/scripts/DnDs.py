@@ -13,6 +13,7 @@ from itertools import permutations
 import click
 from Bio import SeqIO
 
+VERSION = "0.2.0"
 
 def setup_logging(level):
     logging.basicConfig(
@@ -51,6 +52,11 @@ def str_sub(instr: str, index: int, newchar: str):
 DNA = ["A", "T", "G", "C"]
 
 def ns(codon):
+    """
+    Number of synonymous positions in a codon
+    Nei and Gojobori 1986
+    Number of nonsynonymous position is just 3 - S
+    """
     if len(codon) != 3:
         raise RuntimeError("Codons must be 3 bases")
     S = 0
@@ -58,7 +64,7 @@ def ns(codon):
         for j in range(len(DNA)):
             codon_sub = str_sub(codon, i, DNA[j])
             if codon_sub == codon:
-                S += 0
+                continue
             if codon_sub.translate() == codon.translate():
                 S += 1/3
     return(S)

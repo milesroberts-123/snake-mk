@@ -8,7 +8,7 @@
 
 import os
 
-configfile: "config/config.yaml"
+configfile: "/global/scratch/users/milesroberts/brandvain_lab_projects/snake-mk/config/config.yaml"
 
 # The directory holding this file. .test/Snakefile sets WORKFLOW_ROOT before
 # including it, because Snakemake's default basedir is then the .test

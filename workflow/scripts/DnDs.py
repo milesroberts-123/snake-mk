@@ -9,13 +9,24 @@ import os
 import csv
 import math
 import sys
-from pathlib import Path
 import tempfile
 from itertools import permutations
 import click
 from Bio import SeqIO
 
 VERSION = "0.3.0"
+
+FIELDS = ["inseq", "outseq", "Nin", "Nout", "Sin", "Sout", "N", "S",
+          "Dn", "Ds", "pN", "pS", "dN", "dS", "dN/dS"]
+
+
+def write_na_row(path):
+    """Write the table header plus one row of NAs."""
+    with open(path, "w", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(FIELDS)
+        writer.writerow(["NA"] * len(FIELDS))
+
 
 def setup_logging(level):
     logging.basicConfig(
@@ -29,8 +40,8 @@ def read_alignment(path, output):
     """Return one alignment as a list of Bio.SeqRecord, gaps preserved."""
     records = list(SeqIO.parse(path, "fasta"))
     if not records:
-        Path(output).touch()
-        print("Alignment file is empty, so an empty results file was written.")
+        write_na_row(output)
+        print("Alignment file is empty; wrote an NA row.")
         sys.exit(0)
     return records
 
@@ -192,7 +203,7 @@ def main(alignments, output, force, log_level):
     
     with open(output, "w", newline="") as f:
         writer = csv.writer(f)  # Add delimiter="\t" for tab-separated columns
-        writer.writerow(["inseq", "outseq", "Nin", "Nout", "Sin", "Sout", "N", "S", "Dn", "Ds", "pN", "pS", "dN", "dS", "dN/dS"])
+        writer.writerow(FIELDS)
         Nin = len(inseq) - Sin
         Nout = len(outseq) - Sout
         N = (Nin+Nout)/2

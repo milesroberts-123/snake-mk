@@ -9,6 +9,7 @@ import os
 import csv
 import math
 import sys
+from pathlib import Path
 import tempfile
 from itertools import permutations
 import click
@@ -24,11 +25,12 @@ def setup_logging(level):
     )
 
 
-def read_alignment(path):
+def read_alignment(path, output):
     """Return one alignment as a list of Bio.SeqRecord, gaps preserved."""
     records = list(SeqIO.parse(path, "fasta"))
     if not records:
-        raise click.ClickException("empty alignment: {0}".format(path))
+        Path(output).touch()
+        sys.exit("Alignment file is empty, so an empty results file was written.")
     return records
 
 
@@ -136,7 +138,7 @@ def main(alignments, output, force, log_level):
     log.info("processing alignment from %s", alignments)
 
     # open sequences
-    recs = read_alignment(alignments) 
+    recs = read_alignment(alignments, output) 
 
     if len(recs) != 2:
         raise RuntimeError("Number of sequences is not 2 >:(")

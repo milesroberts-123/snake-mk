@@ -38,7 +38,7 @@ def ham_dist(str1: str, str2: str) -> dict:
     for i in range(len(str1)):
         if str1[i] != str2[i]:
             d += 1
-            mismatches.append(d)
+            mismatches.append(i)
     return({"dist": d, "mismatches": mismatches})
 
 def str_sub(instr: str, index: int, newchar: str):
@@ -49,6 +49,11 @@ def str_sub(instr: str, index: int, newchar: str):
     return(instr[:index] + newchar + instr[(index + 1):])
 
 def path_avg(cod1: str, cod2: str, mis: list, log_level):
+    """
+    Given two codons and their mismatch positions, calculate the number of 
+    synonymous/nonsynomymous substitutions that differ between them 
+    average over all possible paths between codon 1 and codon 2
+    """
     setup_logging(log_level)
     log = logging.getLogger("process_pal2nal")
     sub_orders = [list(p) for p in permutations(mis)]
@@ -58,10 +63,11 @@ def path_avg(cod1: str, cod2: str, mis: list, log_level):
     for so in sub_orders:
         Dn = 0
         Ds = 0
+        cod1c = cod1
         for m in so:
-            log.debug(cod2)
-            log.debug(m)
-            cod1c = str_sub(cod1, m, cod2[m])
+            log.debug("Outgroup codon is: %s", cod2)
+            log.debug("Mismatch position is: %s", m)
+            cod1c = str_sub(cod1c, m, cod2[m])
             if cod1c.translate() != cod2.translate():
                 Dn += 1
             else:
@@ -135,7 +141,7 @@ def main(alignments, output, force, log_level):
         outcod = outseq[3*i:3*i+3]
         
         inprot = incod.translate()
-        outprot = incod.translate()
+        outprot = outcod.translate()
 
         hd = ham_dist(incod, outcod)
 

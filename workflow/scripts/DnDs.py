@@ -186,15 +186,12 @@ def main(alignments, output, force, log_level):
             Ds += res[1]
             log.debug("Codons differ by 2")
     
-    with open("output.csv", "w", newline="") as f:
+    with open(output, "w", newline="") as f:
         writer = csv.writer(f)  # Add delimiter="\t" for tab-separated columns
         writer.writerow(["inseq", "outseq", "Nin", "Nout", "Sin", "Sout", "Dn", "Ds"])  # Optional header
         writer.writerows(zip([inrec.name], [outrec.name], [len(inseq) - Sin], [len(outseq) - Sout], [Sin], [Sout], [Dn], [Ds]))
 
-    log.info("Dn: %f, Ds: %f", Dn, Ds)
     log.info("Done! :D")
-
-
 
 
 if __name__ == "__main__":

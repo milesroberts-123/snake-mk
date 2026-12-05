@@ -37,6 +37,7 @@ rule degenotate:
 rule cat:
     input: expand("results/degenotate/{group}_cds.fa", group = GROUPS)
     output: "results/cat/all_cds.fa"
+    localrule: True
     shell: "cat {input} > {output}"
 
 checkpoint orthofinder:
@@ -57,6 +58,7 @@ def get_sc_og(output_dir):
 
 # grab CDS for peptides in orthogroup
 rule seqkit:
+    group: "og"
     input:
         og="results/OrthoFinder/Results_checkpoint/Single_Copy_Orthologue_Sequences/{og}.fa",
         cds="results/cat/all_cds.fa"
@@ -74,6 +76,7 @@ rule seqkit:
 
 # local alignment of single copy orthologs
 rule mafft:
+    group: "og"
     input: "results/OrthoFinder/Results_checkpoint/Single_Copy_Orthologue_Sequences/{og}.fa"
     output: temp("results/mafft/{og}.fa")
     conda: "../envs/paml.yaml"
@@ -84,6 +87,7 @@ rule mafft:
 
 # convert aa alignments to codon-based alignments
 rule pal2nal:
+    group: "og"
     input:
         aa="results/mafft/{og}.fa",
         cds="results/seqkit/{og}.fa"
@@ -95,12 +99,13 @@ rule pal2nal:
 
 # calculate Dn and Ds with custom script
 rule DnDs:
+    group: "og"
     input:
         "results/pal2nal/{og}.fa"
     output:
         "results/DnDs/{og}.txt"
     conda: "../envs/biopython.yaml"
-    script:
+    shell:
         "scripts/DnDs.py --alignments {input} --output {output} --force"
 
 # calculate Pn and Ps with custom script

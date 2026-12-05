@@ -1,13 +1,13 @@
 executor: slurm
-jobs: 100000
+jobs: 100
 cores: 100
 
 default-resources:
   slurm_account: "co_moilab"
-  #slurm_partition: "savio3_htc"
-  #slurm_qos: "savio_lowprio"
-  slurm_partition: "savio4_htc"
-  slurm_qos: "moilab_htc4_normal"
+  slurm_partition: "savio3_htc"
+  slurm_qos: "savio_lowprio"
+  #slurm_partition: "savio4_htc"
+  #slurm_qos: "moilab_htc4_normal"
   mem_mb: 0
   mem_mb_per_cpu: 0
   disk_mb: 0
@@ -15,7 +15,7 @@ default-resources:
   mem_per_cpu: 0
   ntasks: 1
   threads: 1
-  runtime: 60
+  runtime: 10
 
 set-threads:
   orthofinder: 32

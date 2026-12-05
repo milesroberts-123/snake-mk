@@ -100,7 +100,7 @@ rule DnDs:
         "results/DnDs/{og}.txt"
     conda: "../envs/biopython.yaml"
     script:
-        "scripts/DnDs.py --alignments {input} --output {output}"
+        "scripts/DnDs.py --alignments {input} --output {output} --force"
 # calculate Pn and Ps with custom script
 # for each SNP, grab the codon falls in
 # classify SNP as syn or nonsyn based on ALT allele

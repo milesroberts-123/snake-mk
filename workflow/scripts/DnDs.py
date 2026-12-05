@@ -196,9 +196,10 @@ def main(alignments, output, force, log_level):
         S = (Sin+Sout)/2
         pN = Dn/N
         pS = Ds/S
-        dN = -1*(3/4)*math.log(1 - 4/3*pN)
-        dS = -1*(3/4)*math.log(1 -4/3*pS)
-        writer.writerows(zip([inrec.name], [outrec.name], [len(inseq) - Sin], [len(outseq) - Sout], [Sin], [Sout], [N], [S], [Dn], [Ds], [pN], [pS], [dN], [dS], [dN/dS]))
+        dN = None if pN > 0.75 else -1*(3/4)*math.log(1 - 4/3*pN)
+        dS = None if pS > 0.75 else -1*(3/4)*math.log(1 -4/3*pS)
+        dNdS = None if dN is None or Ds is None else dN/dS
+        writer.writerows(zip([inrec.name], [outrec.name], [len(inseq) - Sin], [len(outseq) - Sout], [Sin], [Sout], [N], [S], [Dn], [Ds], [pN], [pS], [dN], [dS], [dNdS]))
 
     log.info("Done! :D")
 

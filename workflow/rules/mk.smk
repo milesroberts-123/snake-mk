@@ -93,7 +93,14 @@ rule pal2nal:
         "pal2nal.pl {input.aa} {input.cds} -nogap -output fasta > {output}"
 
 # calculate Dn and Ds with custom script
-
+rule DnDs:
+    input:
+        "results/pal2nal/{og}.fa"
+    output:
+        "results/DnDs/{og}.txt"
+    conda: "../envs/biopython.yaml"
+    script:
+        "scripts/DnDs.py --alignments {input} --output {output}"
 # calculate Pn and Ps with custom script
 # for each SNP, grab the codon falls in
 # classify SNP as syn or nonsyn based on ALT allele

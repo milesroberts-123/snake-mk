@@ -22,7 +22,7 @@ include: os.path.join(WORKFLOW_ROOT, "rules/mk.smk")
 # get all single-copy orthogroups
 def all_ogs(wildcards):
     chk = checkpoints.orthofinder.get()
-    return expand("results/pal2nal/{og}.fa", og=get_sc_og(chk.output[0]))
+    return expand("results/DnDs/{og}.fa", og=get_sc_og(chk.output[0]))
 
 rule all:
     input:

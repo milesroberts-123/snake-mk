@@ -194,8 +194,8 @@ def main(alignments, output, force, log_level):
         Nout = len(outseq) - Sout
         N = (Nin+Nout)/2
         S = (Sin+Sout)/2
-        pN = Dn/N
-        pS = Ds/S
+        pN = None if N == 0 else Dn/N
+        pS = None if S == 0 else Ds/S
         dN = None if pN >= 0.75 else -1*(3/4)*math.log(1 - 4/3*pN)
         dS = None if pS >= 0.75 else -1*(3/4)*math.log(1 -4/3*pS)
         dNdS = None if dN is None or dS is None or dS is 0 else dN/dS

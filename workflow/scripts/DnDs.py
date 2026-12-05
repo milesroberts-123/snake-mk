@@ -6,13 +6,13 @@ Dn and Ds component of the MK test
 import glob
 import logging
 import os
+import csv
 import sys
 import tempfile
 from itertools import permutations
 import click
 from Bio import SeqIO
 
-VERSION = "0.1.0"
 
 def setup_logging(level):
     logging.basicConfig(
@@ -47,6 +47,21 @@ def str_sub(instr: str, index: int, newchar: str):
     if len(newchar) != 1:
         raise ValueError("Substitution should be only one character")
     return(instr[:index] + newchar + instr[(index + 1):])
+
+DNA = ["A", "T", "G", "C"]
+
+def ns(codon):
+    if len(codon) != 3:
+        raise RuntimeError("Codons must be 3 bases")
+    S = 0
+    for i in range(len(codon)):
+        for j in range(len(DNA)):
+            codon_sub = str_sub(codon, i, DNA[j])
+            if codon_sub == codon:
+                S += 0
+            if codon_sub.translate() == codon.translate():
+                S += 1/3
+    return(S)
 
 def path_avg(cod1: str, cod2: str, mis: list, log_level):
     """
@@ -136,11 +151,14 @@ def main(alignments, output, force, log_level):
 
     Dn = 0
     Ds = 0
-
-    for i in range(len(inseq)//3 + 1):
+    Sin = 0
+    Sout = 0
+    for i in range(len(inseq)//3):
         incod = inseq[3*i:3*i+3]
         outcod = outseq[3*i:3*i+3]
-        
+        Sin += ns(incod)
+        Sout += ns(outcod)
+
         inprot = incod.translate()
         outprot = outcod.translate()
 
@@ -161,8 +179,13 @@ def main(alignments, output, force, log_level):
             Dn += res[0]
             Ds += res[1]
             log.debug("Codons differ by 2")
+    
+    with open("output.csv", "w", newline="") as f:
+        writer = csv.writer(f)  # Add delimiter="\t" for tab-separated columns
+        writer.writerow(["inseq", "outseq", "Nin", "Nout", "Sin", "Sout", "Dn", "Ds"])  # Optional header
+        writer.writerows(zip([inrec.name], [outrec.name], [len(inseq) - Sin], [len(outseq) - Sout], [Sin], [Sout], [Dn], [Ds]))
 
-    log.info("Dn: %d, Ds: %d", Dn, Ds)
+    log.info("Dn: %f, Ds: %f", Dn, Ds)
     log.info("Done! :D")
 
 

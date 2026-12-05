@@ -61,8 +61,8 @@ rule seqkit:
         og="results/OrthoFinder/Results_checkpoint/Single_Copy_Orthologue_Sequences/{og}.fa",
         cds="results/cat/all_cds.fa"
     output:
-        f="results/seqkit/{og}.txt",
-        cds="results/seqkit/{og}.fa"
+        f=temp("results/seqkit/{og}.txt"),
+        cds=temp("results/seqkit/{og}.fa")
     conda: "../envs/seqkit.yaml"
     shell:
         """
@@ -72,9 +72,10 @@ rule seqkit:
         seqkit grep -n -f {output.f} {input.cds} > {output.cds}
         """
 
+# local alignment of single copy orthologs
 rule mafft:
     input: "results/OrthoFinder/Results_checkpoint/Single_Copy_Orthologue_Sequences/{og}.fa"
-    output: "results/mafft/{og}.fa"
+    output: temp("results/mafft/{og}.fa")
     conda: "../envs/paml.yaml"
     shell:
         """
@@ -87,7 +88,7 @@ rule pal2nal:
         aa="results/mafft/{og}.fa",
         cds="results/seqkit/{og}.fa"
     output: 
-        "results/pal2nal/{og}.fa"
+        temp("results/pal2nal/{og}.fa")
     conda: "../envs/paml.yaml"
     shell: 
         "pal2nal.pl {input.aa} {input.cds} -nogap -output fasta > {output}"
@@ -101,6 +102,7 @@ rule DnDs:
     conda: "../envs/biopython.yaml"
     script:
         "scripts/DnDs.py --alignments {input} --output {output} --force"
+
 # calculate Pn and Ps with custom script
 # for each SNP, grab the codon falls in
 # classify SNP as syn or nonsyn based on ALT allele

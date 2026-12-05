@@ -14,7 +14,7 @@ from itertools import permutations
 import click
 from Bio import SeqIO
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 
 def setup_logging(level):
     logging.basicConfig(

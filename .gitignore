@@ -8,9 +8,8 @@
 .test/logs/
 
 *.csv
-
-hap1*
-hap2*
+*.txt
+data/
 # Results
 results/
 logs/

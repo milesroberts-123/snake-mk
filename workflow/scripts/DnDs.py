@@ -7,6 +7,7 @@ import glob
 import logging
 import os
 import csv
+import math
 import sys
 import tempfile
 from itertools import permutations
@@ -129,7 +130,7 @@ def main(alignments, output, force, log_level):
 
     if os.path.exists(output) and not force:
         raise click.ClickException(
-            "{0} exists; pass --force to overwrite".format(out_path)
+            "{0} exists; pass --force to overwrite".format(output)
         )
 
     log.info("processing alignment from %s", alignments)
@@ -188,8 +189,16 @@ def main(alignments, output, force, log_level):
     
     with open(output, "w", newline="") as f:
         writer = csv.writer(f)  # Add delimiter="\t" for tab-separated columns
-        writer.writerow(["inseq", "outseq", "Nin", "Nout", "Sin", "Sout", "Dn", "Ds"])  # Optional header
-        writer.writerows(zip([inrec.name], [outrec.name], [len(inseq) - Sin], [len(outseq) - Sout], [Sin], [Sout], [Dn], [Ds]))
+        writer.writerow(["inseq", "outseq", "Nin", "Nout", "Sin", "Sout", "N", "S", "Dn", "Ds", "pN", "pS", "dN", "dS", "dN/dS"])
+        Nin = len(inseq) - Sin
+        Nout = len(outseq) - Sout
+        N = (Nin+Nout)/2
+        S = (Sin+Sout)/2
+        pN = Dn/N
+        pS = Ds/S
+        dN = -1*(3/4)*math.log(1 - 4/3*pN)
+        dS = -1*(3/4)*math.log(1 -4/3*pS)
+        writer.writerows(zip([inrec.name], [outrec.name], [len(inseq) - Sin], [len(outseq) - Sout], [Sin], [Sout], [N], [S], [Dn], [Ds], [pN], [pS], [dN], [dS], [dN/dS]))
 
     log.info("Done! :D")
 

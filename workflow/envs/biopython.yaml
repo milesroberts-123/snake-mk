@@ -1,0 +1,8 @@
+name: biopython
+channels:
+  - bioconda
+  - conda-forge
+dependencies:
+  - python=3.12
+  - biopython=1.87
+  - click=8.1

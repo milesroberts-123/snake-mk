@@ -67,8 +67,9 @@ def path_avg(cod1: str, cod2: str, mis: list, log_level):
         for m in so:
             log.debug("Outgroup codon is: %s", cod2)
             log.debug("Mismatch position is: %s", m)
+            prev = cod1c
             cod1c = str_sub(cod1c, m, cod2[m])
-            if cod1c.translate() != cod2.translate():
+            if cod1c.translate() != prev.translate():
                 Dn += 1
             else:
                 Ds += 1

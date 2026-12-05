@@ -117,7 +117,7 @@ rule aggDnDs:
     input: all_ogs
     output: "results/DnDs.txt"
     conda: "../envs/biopython.yaml"
-    script: "workflow/scripts/aggDnDs.py"
+    script: "../scripts/aggDnDs.py"
 
 # calculate Pn and Ps with custom script
 # for each SNP, grab the codon falls in

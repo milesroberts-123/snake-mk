@@ -30,7 +30,8 @@ def read_alignment(path, output):
     records = list(SeqIO.parse(path, "fasta"))
     if not records:
         Path(output).touch()
-        sys.exit("Alignment file is empty, so an empty results file was written.")
+        print("Alignment file is empty, so an empty results file was written.")
+        sys.exit(0)
     return records
 
 

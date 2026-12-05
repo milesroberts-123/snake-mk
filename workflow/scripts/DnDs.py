@@ -41,10 +41,16 @@ def ham_dist(str1: str, str2: str) -> dict:
             mismatches.append(d)
     return({"dist": d, "mismatches": mismatches})
 
-def path_avg(cod1: str, cod2: str, mis: list):
-    Dn = 0
-    Ds = 0
-    cod1c = cod1
+def str_sub(instr: str, index: int, newchar: str):
+    if index > len(instr) or index < 0:
+        raise ValueError("Substitution index not within string bounds")
+    if len(newchar) != 1:
+        raise ValueError("Substitution should be only one character")
+    return(instr[:index] + newchar + instr[(index + 1):])
+
+def path_avg(cod1: str, cod2: str, mis: list, log_level):
+    setup_logging(log_level)
+    log = logging.getLogger("process_pal2nal")
     sub_orders = [list(p) for p in permutations(mis)]
 
     Dns = []
@@ -53,32 +59,16 @@ def path_avg(cod1: str, cod2: str, mis: list):
         Dn = 0
         Ds = 0
         for m in so:
-            cod1[m] = cod2[m]
-            if cod1.translate() != cod2.translate():
+            log.debug(cod2)
+            log.debug(m)
+            cod1c = str_sub(cod1, m, cod2[m])
+            if cod1c.translate() != cod2.translate():
                 Dn += 1
             else:
                 Ds += 1
         Dns.append(Dn)
         Dss.append(Ds)
     return((sum(Dns)/len(Dns), sum(Dss)/len(Dss)))
-
-
-
-def write_tsv(path, rows):
-    """Write rows (dicts sharing the same keys) as a TSV, atomically."""
-    directory = os.path.dirname(os.path.abspath(path))
-    os.makedirs(directory, exist_ok=True)
-    header = list(rows[0])
-    fd, tmp = tempfile.mkstemp(dir=directory, prefix=".tmp-", suffix=".tsv")
-    try:
-        with os.fdopen(fd, "w") as fh:
-            fh.write("\t".join(header) + "\n")
-            for row in rows:
-                fh.write("\t".join(str(row[key]) for key in header) + "\n")
-        os.replace(tmp, path)
-    except BaseException:
-        os.unlink(tmp)
-        raise
 
 
 @click.command(context_settings={"help_option_names": ["-h", "--help"]})
@@ -160,7 +150,9 @@ def main(alignments, output, force, log_level):
                 Ds += 1
 
         if hd["dist"] >= 2:
-            path_avg(incod, outcod, hd)
+            res = path_avg(incod, outcod, hd["mismatches"], log_level)
+            Dn += res[0]
+            Ds += res[1]
             log.debug("Codons differ by 2")
 
     log.info("Dn: %d, Ds: %d", Dn, Ds)

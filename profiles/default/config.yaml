@@ -27,3 +27,5 @@ set-resources:
   degenotate:
     cpus_per_task: 8
     runtime: 120
+  aggDnDs:
+    runtime: 60

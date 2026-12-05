@@ -106,7 +106,7 @@ rule DnDs:
         "results/DnDs/{og}.txt"
     conda: "../envs/biopython.yaml"
     shell:
-        "scripts/DnDs.py --alignments {input} --output {output} --force"
+        "python workflow/scripts/DnDs.py --alignments {input} --output {output} --force"
 
 # calculate Pn and Ps with custom script
 # for each SNP, grab the codon falls in

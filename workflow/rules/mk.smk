@@ -108,6 +108,17 @@ rule DnDs:
     shell:
         "python workflow/scripts/DnDs.py --alignments {input} --output {output} --force"
 
+# get all single-copy orthogroups
+def all_ogs(wildcards):
+    chk = checkpoints.orthofinder.get()
+    return expand("results/DnDs/{og}.txt", og=get_sc_og(chk.output[0]))
+
+rule aggDnDs:
+    input: all_ogs
+    output: "results/DnDs.txt"
+    conda: "../envs/biopython.yaml"
+    script: "workflow/scripts/aggDnDs.py"
+
 # calculate Pn and Ps with custom script
 # for each SNP, grab the codon falls in
 # classify SNP as syn or nonsyn based on ALT allele

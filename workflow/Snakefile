@@ -19,13 +19,10 @@ GROUPS = ["ingroup", "outgroup"]
 
 include: os.path.join(WORKFLOW_ROOT, "rules/mk.smk")
 
-# get all single-copy orthogroups
-def all_ogs(wildcards):
-    chk = checkpoints.orthofinder.get()
-    return expand("results/DnDs/{og}.txt", og=get_sc_og(chk.output[0]))
 
 rule all:
     input:
-        all_ogs
+        "results/DnDs.txt"
+        #all_ogs
         #"results/of.done"
         #expand("results/degenotate/{group}_cds.fa", group=GROUPS)

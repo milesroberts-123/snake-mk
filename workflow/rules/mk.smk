@@ -103,7 +103,7 @@ rule DnDs:
     input:
         "results/pal2nal/{og}.fa"
     output:
-        "results/DnDs/{og}.txt"
+        temp("results/DnDs/{og}.txt")
     conda: "../envs/biopython.yaml"
     params:
         script=os.path.join(WORKFLOW_ROOT, "scripts", "DnDs.py"),

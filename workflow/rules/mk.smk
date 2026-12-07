@@ -127,6 +127,7 @@ rule PnPs:
     output:
         pn = "results/PnPs_Pn.csv",
         ps = "results/PnPs_Ps.csv"
+    conda: "../envs/pnps.yaml"
     shell:
         "python workflow/scripts/PnPs.py --gff {input.gff} --fasta {input.fasta} --snps {input.snps} --separator , --out results/PnPs"
 # calculate Pn and Ps with custom script

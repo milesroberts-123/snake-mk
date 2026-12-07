@@ -22,7 +22,18 @@ include: os.path.join(WORKFLOW_ROOT, "rules/mk.smk")
 
 rule all:
     input:
+        "results/DnDs.txt",
+        "results/PnPs_Pn.csv",
+        "results/PnPs_Ps.csv"
+
+rule dnds_only:
+    input:
         "results/DnDs.txt"
+
+rule pnps_only:
+    input:
+        "results/PnPs_Pn.csv",
+        "results/PnPs_Ps.csv"
         #all_ogs
         #"results/of.done"
         #expand("results/degenotate/{group}_cds.fa", group=GROUPS)

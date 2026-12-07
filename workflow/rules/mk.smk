@@ -119,6 +119,16 @@ rule aggDnDs:
     conda: "../envs/biopython.yaml"
     script: "../scripts/aggDnDs.py"
 
+rule PnPs:
+    input:
+        snps = config["species"]["ingroup"]["snps"],
+        gff = config["species"]["ingroup"]["gff3"],
+        fasta = config["species"]["ingroup"]["fasta"]
+    output:
+        pn = "results/PnPs_Pn.csv",
+        ps = "results/PnPs_Ps.csv"
+    shell:
+        "python workflow/scripts/PnPs.py --gff {input.gff} --fasta {input.fasta} --snps {input.snps} --separator , --out results/PnPs"
 # calculate Pn and Ps with custom script
 # for each SNP, grab the codon falls in
 # classify SNP as syn or nonsyn based on ALT allele

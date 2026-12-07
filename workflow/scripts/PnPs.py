@@ -324,6 +324,10 @@ def main(gff, snps_path, separator, fasta, out_path, force, log_level):
                     break
             codon_end = codon_start + 2
             codon = genome.fetch(hit["Chromosome"], codon_start, codon_end)
+            if hit["Strand"] == "-":
+                codon = revcomp(codon)
+            ref_prot = translate(codon)
+            codon[(codon_start - (hit["Start"] + 1))] = hit["alt"]
 
             # check if codon translations match
         log.info("%d SNP/CDS overlap(s)", count)

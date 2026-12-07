@@ -292,7 +292,7 @@ def main(gff, snps_path, separator, fasta, out_path, force, log_level):
 
     cdss = read_cds(gff)
     genome = Genome(fasta)
-    #print(cdss)
+    print(cdss)
     try:
         log.info("%d transcript(s)", len(cdss))
         count = 0

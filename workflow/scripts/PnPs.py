@@ -240,6 +240,13 @@ class Genome:
     help="Field separator in the SNP table (default: tab).",
 )
 @click.option(
+    "--chunk-size",
+    type=click.IntRange(min=1),
+    default=CHUNK_SIZE,
+    show_default=True,
+    help="SNPs joined per PyRanges chunk.",
+)
+@click.option(
     "--fasta",
     type=click.Path(exists=True, dir_okay=False, readable=True),
     required=True,
@@ -260,7 +267,8 @@ class Genome:
     show_default=True,
     help="Logging verbosity.",
 )
-def main(gff, snps_path, separator, fasta, out_path, force, log_level):
+def main(gff, snps_path, separator, chunk_size, fasta, out_path, force,
+         log_level):
     """Classify SNPs inside CDS features as synonymous or nonsynonymous."""
     setup_logging(log_level.upper())
     log = logging.getLogger("PnPs")
@@ -276,7 +284,8 @@ def main(gff, snps_path, separator, fasta, out_path, force, log_level):
         log.info("%d transcript(s)", len(cdss))
         count = 0
         for hit in iter_snp_cds_hits(
-                cdss, checked_snps(snps_path, separator, genome)):
+                cdss, checked_snps(snps_path, separator, genome),
+                chunk_size=chunk_size):
             count += 1
             log.debug("%s:%d %s>%s in %s", hit["Chromosome"],
                       hit["Start"] + 1, hit["ref"], hit["alt"],

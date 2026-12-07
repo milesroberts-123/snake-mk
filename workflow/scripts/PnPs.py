@@ -165,32 +165,45 @@ def cds_pyranges(cdss):
     return pr.PyRanges(pd.DataFrame(rows))
 
 
-def _join_chunk(cds, chunk):
+def _hits_for_chunk(cds, chunk):
     """Join one chunk of SNPs against the prebuilt CDS PyRanges."""
     rows = [{"Chromosome": snp.chrom, "Start": snp.pos - 1, "End": snp.pos,
              "ref": snp.ref, "alt": snp.alt} for snp in chunk]
     hits = pr.PyRanges(pd.DataFrame(rows)).join_overlaps(
         cds, strand_behavior="ignore", suffix="_cds")
-    yield from hits.to_dict("records")
+    return hits.to_dict("records")
 
 
 def iter_snp_cds_hits(cdss, snps, chunk_size=CHUNK_SIZE):
-    """Yield one dict per SNP/CDS overlap, consuming SNPs in chunks.
+    """Yield one dict per SNP/CDS overlap, logging progress per chunk.
 
     The CDS PyRanges is built once; the SNP table is never materialized as a
     whole, only `chunk_size` records at a time.
     """
+    log = logging.getLogger("PnPs")
     cds = cds_pyranges(cdss)
     if cds is None:
         return
+
     chunk = []
+    processed = 0
+    hits_total = 0
     for snp in snps:
         chunk.append(snp)
+        processed += 1
         if len(chunk) >= chunk_size:
-            yield from _join_chunk(cds, chunk)
+            hits = _hits_for_chunk(cds, chunk)
+            hits_total += len(hits)
+            log.info("chunk: %d SNP(s) processed, %d hit(s), %d total",
+                     processed, len(hits), hits_total)
+            yield from hits
             chunk = []
     if chunk:
-        yield from _join_chunk(cds, chunk)
+        hits = _hits_for_chunk(cds, chunk)
+        hits_total += len(hits)
+        log.info("chunk: %d SNP(s) processed, %d hit(s), %d total",
+                 processed, len(hits), hits_total)
+        yield from hits
 
 
 class Genome:

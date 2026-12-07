@@ -4,7 +4,7 @@
 Provides three reusable pieces and a click command that wires them together:
 
   * read_cds()    CDS features of a GFF3 as {transcript: [Cds, ...]}
-  * read_snps()   a SNP list as [Snp, ...]
+  * read_snps()   a SNP table as a stream of Snp, one row at a time
   * Genome        random-access FASTA (pysam), no full-file load
 
 The per-SNP classification and the output table are left to main(), which
@@ -108,8 +108,7 @@ def read_cds(gff):
 
 
 def read_snps(path):
-    """Return [Snp, ...] from a chrom/pos/ref/alt table with 1-based positions."""
-    snps = []
+    """Yield Snp records from a chrom/pos/ref/alt table, 1-based positions."""
     with open(path) as fh:
         for line in fh:
             if not line.strip() or line.startswith("#"):
@@ -121,13 +120,12 @@ def read_snps(path):
                 raise ValueError(
                     "{0}: expected chrom, pos, ref, alt; got {1!r}".format(
                         path, line.rstrip("\n")))
-            snps.append(Snp(
+            yield Snp(
                 fields[0].strip(),
                 int(fields[1]),
                 fields[2].strip().upper(),
                 fields[3].strip().upper(),
-            ))
-    return snps
+            )
 
 
 class Genome:
@@ -205,10 +203,13 @@ def main(gff, snps_path, fasta, out_path, force, log_level):
     snps = read_snps(snps_path)
     genome = Genome(fasta)
     try:
-        log.info("%d transcripts, %d SNP(s)", len(cdss), len(snps))
+        log.info("%d transcript(s)", len(cdss))
+        count = 0
         for snp in snps:
+            count += 1
             log.debug("%s:%d %s>%s base=%s", snp.chrom, snp.pos, snp.ref,
                       snp.alt, genome.base(snp.chrom, snp.pos))
+        log.info("%d SNP(s)", count)
         raise NotImplementedError("TODO: classify each SNP and write the table")
     finally:
         genome.close()

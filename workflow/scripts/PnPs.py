@@ -303,6 +303,8 @@ def main(gff, snps_path, separator, fasta, out_path, force, log_level):
 
     cdss = read_cds(gff)
     genome = Genome(fasta)
+    Pn_counts = {}
+    Ps_counts = {}
     try:
         log.info("%d transcript(s)", len(cdss))
         count = 0
@@ -313,23 +315,45 @@ def main(gff, snps_path, separator, fasta, out_path, force, log_level):
                       hit["Start"] + 1, hit["ref"], hit["alt"],
                       hit["transcript"], hit["Start_cds"], hit["End_cds"], hit["Strand"], hit["phase"])
             # figure out codon
-            if (hit["Start"] + 1) - hit["Start_cds"] <= 2:
+            snp_pos = hit["Start"] + 1
+            if snp_pos - hit["Start_cds"] <= 2:
                 log.debug("Skipping this SNP because it is close to a exon-exon junction.")
                 continue
             codon_start = 0
             for x in range(hit["Start_cds"] + hit["phase"], hit["End_cds"], 3):
-                if x <= hit["Start"] + 1:
+                if x <= snp_pos:
                     codon_start = x
-                if x > hit["Start"] + 1:
+                if x > snp_pos:
                     break
             codon_end = codon_start + 2
             codon = genome.fetch(hit["Chromosome"], codon_start, codon_end)
             if hit["Strand"] == "-":
                 codon = revcomp(codon)
+                snp_index = codon_end - snp_pos
+            if hit["Strand"] == "+":
+                snp_index = snp_pos - codon_start
             ref_prot = translate(codon)
-            codon[(codon_start - (hit["Start"] + 1))] = hit["alt"]
+            alt_codon = codon[:snp_index] + hit["alt"] + codon[(snp_index + 1):]
+            alt_prot = translate(alt_codon)
 
-            # check if codon translations match
+            transcript = hit["transcript"]
+            if ref_prot != alt_prot:
+                log.debug("Nonsynonymous mutation")
+                Pn_counts[transcript] = Pn_counts.get(transcript, 0) + 1
+            else:
+                log.debug("Synonymous mutation")
+                Ps_counts[transcript] = Ps_counts.get(transcript, 0) + 1
+
+        with open(out_path + "_Pn.csv", "w", newline="", encoding="utf-8") as f:
+            writer = csv.writer(f)
+            writer.writerow(["Transcript", "Pn"])  # Optional: write column headers
+            writer.writerows(Pn_counts.items())
+        
+        with open(out_path + "_Ps.csv", "w", newline="", encoding="utf-8") as f:
+            writer = csv.writer(f)
+            writer.writerow(["Transcript", "Ps"])  # Optional: write column headers
+            writer.writerows(Ps_counts.items())
+
         log.info("%d SNP/CDS overlap(s)", count)
         raise NotImplementedError("TODO: classify each overlap and write the table")
     finally:

@@ -156,7 +156,8 @@ def cds_pyranges(cdss):
     """Return CDS segments as a PyRanges, converted to 0-based half-open."""
     rows = [
         {"Chromosome": cds.chrom, "Start": cds.start - 1, "End": cds.end,
-         "Strand": cds.strand, "transcript": cds.transcript, "gene": cds.gene}
+         "Strand": cds.strand, "phase": cds.phase,
+         "transcript": cds.transcript, "gene": cds.gene}
         for segments in cdss.values() for cds in segments
     ]
     if not rows:

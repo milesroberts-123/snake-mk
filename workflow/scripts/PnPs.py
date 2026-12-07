@@ -315,6 +315,9 @@ def main(gff, snps_path, separator, fasta, out_path, force, log_level):
             log.debug("%s:%d %s>%s in %s, CDS: %s..%s %s %s", hit["Chromosome"],
                       hit["Start"] + 1, hit["ref"], hit["alt"],
                       hit["transcript"], hit["Start_cds"], hit["End_cds"], hit["Strand"], hit["phase"])
+            if hit["Strand"] not in ("+", "-"):
+                log.debug("Skipping SNP on strand %r", hit["Strand"])
+                continue
             # drop snps close to exon junctions because they're a headache
             snp_pos = hit["Start"] + 1
             if snp_pos - hit["Start_cds"] <= 2:

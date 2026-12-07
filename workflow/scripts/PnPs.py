@@ -107,13 +107,13 @@ def read_cds(gff):
     return by_transcript
 
 
-def read_snps(path):
+def read_snps(path, separator="\t"):
     """Yield Snp records from a chrom/pos/ref/alt table, 1-based positions."""
     with open(path) as fh:
         for line in fh:
             if not line.strip() or line.startswith("#"):
                 continue
-            fields = line.rstrip("\n").split("\t")
+            fields = line.rstrip("\n").split(separator)
             if fields[0].strip().lower() in ("chrom", "chromosome"):
                 continue
             if len(fields) < 4:
@@ -170,6 +170,11 @@ class Genome:
     help="SNP table: chrom, pos, ref, alt (1-based).",
 )
 @click.option(
+    "--separator",
+    default="\t",
+    help="Field separator in the SNP table (default: tab).",
+)
+@click.option(
     "--fasta",
     type=click.Path(exists=True, dir_okay=False, readable=True),
     required=True,
@@ -190,7 +195,7 @@ class Genome:
     show_default=True,
     help="Logging verbosity.",
 )
-def main(gff, snps_path, fasta, out_path, force, log_level):
+def main(gff, snps_path, separator, fasta, out_path, force, log_level):
     """Classify SNPs inside CDS features as synonymous or nonsynonymous."""
     setup_logging(log_level.upper())
     log = logging.getLogger("PnPs")
@@ -200,7 +205,7 @@ def main(gff, snps_path, fasta, out_path, force, log_level):
             "{0} exists; pass --force to overwrite".format(out_path))
 
     cdss = read_cds(gff)
-    snps = read_snps(snps_path)
+    snps = read_snps(snps_path, separator)
     genome = Genome(fasta)
     try:
         log.info("%d transcript(s)", len(cdss))

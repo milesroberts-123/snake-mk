@@ -1,0 +1,218 @@
+#!/usr/bin/env python3
+"""Scaffold for the Pn/Ps (polymorphism) half of the MK test.
+
+Provides three reusable pieces and a click command that wires them together:
+
+  * read_cds()    CDS features of a GFF3 as {transcript: [Cds, ...]}
+  * read_snps()   a SNP list as [Snp, ...]
+  * Genome        random-access FASTA (pysam), no full-file load
+
+The per-SNP classification and the output table are left to main(), which
+currently stops at a TODO.
+"""
+
+import logging
+import os
+import re
+import sys
+from dataclasses import dataclass
+
+import click
+import pysam
+
+VERSION = "0.1.0"
+
+
+@dataclass(frozen=True)
+class Cds:
+    """One CDS feature, 1-based inclusive coordinates, GFF strand and phase."""
+
+    chrom: str
+    start: int
+    end: int
+    strand: str
+    phase: int
+    transcript: str
+    gene: str
+
+
+@dataclass(frozen=True)
+class Snp:
+    """One SNP, 1-based position, alleles on the forward strand."""
+
+    chrom: str
+    pos: int
+    ref: str
+    alt: str
+
+
+def setup_logging(level):
+    logging.basicConfig(
+        level=getattr(logging, level),
+        format="%(asctime)s %(levelname)s %(message)s",
+        datefmt="%H:%M:%S",
+    )
+
+
+def gene_of(transcript):
+    """Strip the .tN suffix from a transcript ID."""
+    return re.sub(r"\.t\d+$", "", transcript)
+
+
+def _attributes(field):
+    """Parse a GFF3 attribute column into a dict (no percent-decoding)."""
+    attrs = {}
+    for item in field.split(";"):
+        if "=" in item:
+            key, value = item.split("=", 1)
+            attrs[key.strip()] = value.strip()
+    return attrs
+
+
+def read_cds(gff):
+    """Return {transcript: [Cds, ...]} with segments in transcript order."""
+    by_transcript = {}
+    with open(gff) as fh:
+        for line in fh:
+            if line.startswith("##FASTA"):
+                break
+            if not line.strip() or line.startswith("#"):
+                continue
+            fields = line.rstrip("\n").split("\t")
+            if len(fields) < 9 or fields[2] != "CDS":
+                continue
+            attrs = _attributes(fields[8])
+            parents = attrs.get("Parent") or attrs.get("ID") or ""
+            if not parents:
+                continue
+            chrom = fields[0]
+            start, end = int(fields[3]), int(fields[4])
+            strand = fields[6]
+            phase = int(fields[7]) if fields[7].isdigit() else 0
+            for transcript in parents.split(","):
+                transcript = transcript.strip()
+                if not transcript:
+                    continue
+                cds = Cds(chrom, start, end, strand, phase,
+                          transcript, gene_of(transcript))
+                by_transcript.setdefault(transcript, []).append(cds)
+
+    log = logging.getLogger("PnPs")
+    for transcript, segments in by_transcript.items():
+        if len({(cds.chrom, cds.strand) for cds in segments}) > 1:
+            log.warning("%s: CDS segments disagree on chrom or strand", transcript)
+        minus = segments[0].strand == "-"
+        segments.sort(key=lambda cds: cds.end if minus else cds.start,
+                      reverse=minus)
+    return by_transcript
+
+
+def read_snps(path):
+    """Return [Snp, ...] from a chrom/pos/ref/alt table with 1-based positions."""
+    snps = []
+    with open(path) as fh:
+        for line in fh:
+            if not line.strip() or line.startswith("#"):
+                continue
+            fields = line.rstrip("\n").split("\t")
+            if fields[0].strip().lower() in ("chrom", "chromosome"):
+                continue
+            if len(fields) < 4:
+                raise ValueError(
+                    "{0}: expected chrom, pos, ref, alt; got {1!r}".format(
+                        path, line.rstrip("\n")))
+            snps.append(Snp(
+                fields[0].strip(),
+                int(fields[1]),
+                fields[2].strip().upper(),
+                fields[3].strip().upper(),
+            ))
+    return snps
+
+
+class Genome:
+    """Random-access FASTA; a .fai index is created when one is missing."""
+
+    def __init__(self, fasta):
+        if not os.path.exists(fasta + ".fai"):
+            pysam.faidx(fasta)
+        self._fasta = pysam.FastaFile(fasta)
+
+    def fetch(self, chrom, start, end=None):
+        """Return the 1-based inclusive [start, end] bases, upper-cased."""
+        end = start if end is None else end
+        length = self._fasta.get_reference_length(chrom)
+        end = min(end, length)
+        if start < 1 or start > end:
+            raise ValueError(
+                "{0}:{1}-{2} is outside the sequence".format(chrom, start, end))
+        return self._fasta.fetch(chrom, start - 1, end).upper()
+
+    def base(self, chrom, pos):
+        """Return the single base at 1-based pos."""
+        return self.fetch(chrom, pos, pos)
+
+    def close(self):
+        self._fasta.close()
+
+
+@click.command(context_settings={"help_option_names": ["-h", "--help"]})
+@click.version_option(VERSION, "--version", "-V")
+@click.option(
+    "--gff",
+    type=click.Path(exists=True, dir_okay=False, readable=True),
+    required=True,
+    help="GFF3 whose CDS features are read.",
+)
+@click.option(
+    "--snps",
+    "snps_path",
+    type=click.Path(exists=True, dir_okay=False, readable=True),
+    required=True,
+    help="SNP table: chrom, pos, ref, alt (1-based).",
+)
+@click.option(
+    "--fasta",
+    type=click.Path(exists=True, dir_okay=False, readable=True),
+    required=True,
+    help="Genome FASTA, fetched by position (a .fai is created if missing).",
+)
+@click.option(
+    "--out",
+    "out_path",
+    type=click.Path(dir_okay=False, writable=True),
+    required=True,
+    help="Output table.",
+)
+@click.option("--force", is_flag=True, help="Overwrite an existing output.")
+@click.option(
+    "--log-level",
+    type=click.Choice(["DEBUG", "INFO", "WARNING", "ERROR"], case_sensitive=False),
+    default="INFO",
+    show_default=True,
+    help="Logging verbosity.",
+)
+def main(gff, snps_path, fasta, out_path, force, log_level):
+    """Classify SNPs inside CDS features as synonymous or nonsynonymous."""
+    setup_logging(log_level.upper())
+    log = logging.getLogger("PnPs")
+
+    if os.path.exists(out_path) and not force:
+        raise click.ClickException(
+            "{0} exists; pass --force to overwrite".format(out_path))
+
+    cdss = read_cds(gff)
+    snps = read_snps(snps_path)
+    genome = Genome(fasta)
+    try:
+        log.info("%d transcripts, %d SNP(s)", len(cdss), len(snps))
+        for snp in snps:
+            log.debug("%s:%d %s>%s base=%s", snp.chrom, snp.pos, snp.ref,
+                      snp.alt, genome.base(snp.chrom, snp.pos))
+        raise NotImplementedError("TODO: classify each SNP and write the table")
+    finally:
+        genome.close()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

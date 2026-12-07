@@ -21,7 +21,7 @@ from dataclasses import dataclass
 import click
 import pandas as pd
 import pysam
-import pyranges as pr
+import pyranges1 as pr
 
 VERSION = "0.1.0"
 
@@ -177,8 +177,8 @@ def map_snps_to_cds(cdss, snps):
     snps_gr = snps_pyranges(snps)
     if cds is None or snps_gr is None:
         return pd.DataFrame()
-    return snps_gr.join(cds, strandedness=False, suffix="_cds",
-                        apply_strand_suffix=False).df
+    return snps_gr.join_overlaps(cds, strand_behavior="ignore",
+                                  suffix="_cds")
 
 
 class Genome:

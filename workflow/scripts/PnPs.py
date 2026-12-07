@@ -21,6 +21,7 @@ from dataclasses import dataclass
 
 import click
 import pysam
+from Bio.Seq import Seq
 
 VERSION = "0.1.0"
 
@@ -61,6 +62,16 @@ def setup_logging(level):
 def gene_of(transcript):
     """Strip the .tN suffix from a transcript ID."""
     return re.sub(r"\.t\d+$", "", transcript)
+
+
+def translate(codon):
+    """Amino acid for one codon; 'X' for ambiguous bases, '*' for stop."""
+    return str(Seq(codon).translate())
+
+
+def revcomp(seq):
+    """Reverse complement of a sequence."""
+    return str(Seq(seq).reverse_complement())
 
 
 def _attributes(field):

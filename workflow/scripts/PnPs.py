@@ -18,6 +18,7 @@ import re
 import sys
 from bisect import bisect_right
 from dataclasses import dataclass
+import csv
 
 import click
 import pysam
@@ -329,11 +330,13 @@ def main(gff, snps_path, separator, fasta, out_path, force, log_level):
             codon = genome.fetch(hit["Chromosome"], codon_start, codon_end)
             if hit["Strand"] == "-":
                 codon = revcomp(codon)
+                snp_seq = revcomp(hit["alt"])
                 snp_index = codon_end - snp_pos
             if hit["Strand"] == "+":
+                snp_seq = hit["alt"]
                 snp_index = snp_pos - codon_start
             ref_prot = translate(codon)
-            alt_codon = codon[:snp_index] + hit["alt"] + codon[(snp_index + 1):]
+            alt_codon = codon[:snp_index] + snp_seq + codon[(snp_index + 1):]
             alt_prot = translate(alt_codon)
 
             transcript = hit["transcript"]

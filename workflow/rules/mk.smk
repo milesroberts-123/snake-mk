@@ -103,7 +103,7 @@ rule DnDs:
     input:
         "results/pal2nal/{og}.fa"
     output:
-        "results/DnDs/{og}.txt"
+        temp("results/DnDs/{og}.txt")
     conda: "../envs/biopython.yaml"
     shell:
         "python workflow/scripts/DnDs.py --alignments {input} --output {output} --force"

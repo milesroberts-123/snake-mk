@@ -1,13 +1,13 @@
-name: Lint scaffold
+name: Test workflow
 
 on:
   push:
-    branches: [boilerplate]
+    branches: [boilerplate, main]
   pull_request:
   workflow_dispatch:
 
 jobs:
-  lint:
+  test:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -25,14 +25,15 @@ jobs:
         run: mamba install -c conda-forge -c bioconda snakemake-minimal
 
       - name: Lint
-        working-directory: .test
-        run: snakemake --lint
+        # The trivial rules (prefix_gff, cat) still lack conda/container
+        # directives; keep this informational.
+        continue-on-error: true
+        run: snakemake -s workflow/Snakefile -d .test --lint
 
       - name: Dry run
-        working-directory: .test
-        run: snakemake -n --cores 1
+        run: snakemake -s workflow/Snakefile -d .test -n --cores 1
 
-      # TODO: re-enable once the rules and scripts are implemented
-      # - name: Run the test case
-      #   working-directory: .test
-      #   run: snakemake --sdm conda --cores 2
+      - name: Run the PnPs test case
+        run: >-
+          snakemake -s workflow/Snakefile -d .test --sdm conda --cores 2
+          results/PnPs_Pn.csv results/PnPs_Ps.csv

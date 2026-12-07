@@ -1,126 +1,88 @@
 # snake-mk
 
-A [Snakemake](https://snakemake.github.io) workflow for standard
-McDonald-Kreitman tests from pool-seq SNP sets.
+A [Snakemake](https://snakemake.github.io) workflow that computes the two halves
+of the McDonald-Kreitman test from two annotated genomes and a SNP table:
+synonymous/nonsynonymous fixed differences (Dn/Ds) and polymorphisms (Pn/Ps).
 
-Given two 1:1 orthologous annotated genomes (an ingroup and an outgroup) and
-one SNP BED file per pool, the workflow reports per gene: Dn, Ds, Pn, Ps,
-alpha, the neutrality index, the direction of selection, and a two-sided
-Fisher exact test. Statistics are produced per pool and for the pooled site
-set. Pairwise codeml ω is reported alongside as a per-gene covariate; the MK
-counts do not depend on it.
+## Steps
 
-## TODO
-
-* Need to extract 1-to-1 orthologs based on orthofinder output: results/orthofinder/proteomes/OrthoFinder/Results_Nov30/Single_Copy_Orthologue_Sequences/
-
-* need to align protein sequences with mafft
-
-* need to convert to codon alignments with pal2nal
-
-* script to loop over every pair of pal2nal alignments, count Dn and Ds with path averaging, or could skip codons with edit distance of 2 or 3
-
-* need to map SNP calls on genome-wide coordinates to gene-level positions (1 is start of transcript)
-
-* need to count Pn/Ps based on SNP calls
-
-## Method
-
-**Divergence (Dn/Ds).** 1:1 orthologs are codon-aligned with MAFFT + pal2nal.
-For each codon differing between the species, the synonymous/nonsynonymous
-split is the average over all minimum-replacement mutational paths, so a codon
-that differs at two positions contributes fractional counts. Codons that are
-polymorphic in any pool are excluded from divergence.
-
-**Polymorphism (Pn/Ps).** Every SNP in a pool's BED is projected onto the
-ingroup CDS. The reference codon is read from the CDS and the alternative
-allele is substituted at the corresponding codon position: same amino acid →
-Ps, different amino acid (including stop gain) → Pn. Classification is by the
-observed allele, so 2-fold degenerate sites count and no degeneracy annotation
-is needed.
-
-**Statistics.** `alpha = 1 - (Ds·Pn)/(Dn·Ps)`, `NI = (Pn·Ds)/(Ps·Dn)`,
-`DoS = Pn/(Pn+Ps) - Dn/(Dn+Ds)`. The Fisher test uses rounded integer counts
-(reported as `dn_int`/`ds_int`), because the hypergeometric distribution is
-defined on integers. Benjamini-Hochberg q-values are computed within each pool.
+1. `degenotate` extracts CDS and peptide sequences per species and annotates
+   site degeneracy.
+2. `orthofinder` finds single-copy orthologs between the ingroup and outgroup.
+3. `mafft` (L-INS-i) aligns the peptides; `pal2nal` back-translates each
+   alignment to codons.
+4. `DnDs.py` counts synonymous and nonsynonymous fixed differences per
+   orthogroup, averaging over minimum-replacement mutational paths for codons
+   that differ at more than one position.
+5. `PnPs.py` maps each SNP to its CDS segments, classifies it as synonymous
+   (Ps) or nonsynonymous (Pn) by translating the reference and alternative
+   codons, and counts per transcript.
 
 ## Inputs
 
 | input | format |
 |---|---|
 | genomes | FASTA per species |
-| annotations | GFF3 whose `CDS` features have a `Parent` transcript ending in `.t1` |
-| proteomes | FASTA per species, headers = transcript IDs |
-| pools | one BED per pool: `chrom start end alt`, 0-based, ALT on the forward strand |
-| orthology | a precomputed 1:1 pair table; or an existing OrthoFinder run to parse; or OrthoFinder run here (fast `-og` or full phylogenetic orthogroups) |
+| annotations | GFF3 whose `CDS` features have a `Parent` transcript ID |
+| SNPs | `chrom, pos, ref, alt`, 1-based, separator configurable |
 
-`config/README.md` documents every configuration key. `docs/derive-snps.md`
-shows how to build the SNP BED from a VCF (individual genotyping) or from a
-grenedalf frequency table (pool-seq).
+See `config/README.md` for every configuration key.
 
 ## Usage
 
-```bash
-git clone <this repository>
-cd snake-mk
+Edit `config/config.yaml`, then from the repository root:
 
-# edit config/config.yaml, then
-snakemake --sdm conda --cores all --profile workflow/profiles/default
+```bash
+snakemake --sdm conda --cores all
 ```
 
-With a cluster, point `--profile` at your own profile instead; the bundled one
-only sets thread counts.
+On a cluster, use your own profile, e.g. the bundled Slurm profile:
 
-Outputs land in `results/mk/`:
-
-| file | content |
-|---|---|
-| `mk_stats_pooled.tsv` | MK statistics over the pooled site set |
-| `mk_stats_<pool>.tsv` | MK statistics per pool |
-| `divergence.tsv` | per-gene Dn/Ds from the codon alignments |
-| `divergence_failures.tsv` | genes whose alignment could not be counted |
-| `polymorphism/pooled_polymorphism.tsv` | Pn/Ps per gene, pooled |
-| `polymorphism/<pool>_polymorphism.tsv` | Pn/Ps per gene per pool |
-| `polymorphism/polymorphic_sites.tsv` | genomic positions of polymorphic CDS sites |
-| `dnds.tsv` | pairwise codeml ω per gene |
+```bash
+snakemake --sdm conda --profile profiles/slurm
+```
 
 ## Test case
 
-`.test/` contains a synthetic three-gene, two-pool dataset that runs in
-seconds once the environments exist:
+`.test/` contains a synthetic two-species dataset. The PnPs path needs no
+external tools and runs in seconds once the conda environment exists:
 
 ```bash
-cd .test && snakemake --sdm conda --cores 2
+snakemake -s workflow/Snakefile -d .test --sdm conda --cores 2 \
+    results/PnPs_Pn.csv results/PnPs_Ps.csv
 ```
 
-The fixtures are shaped around the failures this class of analysis actually
-produces — a minus-strand multi-exon gene (exon-order bugs break pal2nal), a
-multi-change codon (fractional Dn/Ds), a multi-allelic site shared between
-pools, and an ALT allele that is not A/C/G/T. Regenerate with
-`python3 .test/make_fixtures.py`.
+The workflow rule graph (what the Snakemake workflow catalog renders as a tube
+map) can be generated with:
 
-## Orthology
-
-Three options, in order of precedence — see `config/README.md`:
-
-```yaml
-orthology:
-  pairs: data/ortholog_pairs.tsv      # skip orthology entirely
-  # results: results/orthofinder/...  # parse an existing OrthoFinder run
-  # run:
-  #   og_only: true                   # true = -og (fast); false = gene trees + N0.tsv
+```bash
+snakemake -s workflow/Snakefile -d .test --forceall --rulegraph
 ```
 
-With `run`, OrthoFinder is invoked on the configured species and the pair
-table is derived from its output. When the run includes tree inference, the
-parser uses the phylogenetically rooted orthogroups (`N0.tsv`) instead of the
-`-og` similarity clusters; `og_only: false` is slower but more accurate.
+## Docker
+
+`workflow/Dockerfile` is generated by `snakemake --containerize` and contains
+every conda environment of the workflow at `/conda-envs`. Build and run the
+workflow inside it without creating any environments:
+
+```bash
+docker build -f workflow/Dockerfile -t snake-mk .
+docker run --rm -v "$PWD":/work -w /work snake-mk \
+    snakemake --sdm conda --conda-prefix /conda-envs --cores all
+```
+
+## Outputs
+
+| file | content |
+|---|---|
+| `results/PnPs_Pn.csv` | nonsynonymous polymorphism count per transcript |
+| `results/PnPs_Ps.csv` | synonymous polymorphism count per transcript |
+| `results/DnDs.txt` | per-orthogroup Dn/Ds table |
+| `results/DnDs/<og>.txt` | per-orthogroup counts |
 
 ## Requirements
 
-Snakemake ≥ 8 with the conda or apptainer executor
-(`--sdm conda` or `--sdm apptainer`). The environments pin MAFFT, PAML
-(codeml), pal2nal, pysam and numpy.
+Snakemake >= 8 with the conda software stack (`--sdm conda`), or Docker.
 
 ## License
 

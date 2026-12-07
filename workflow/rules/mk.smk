@@ -105,8 +105,10 @@ rule DnDs:
     output:
         "results/DnDs/{og}.txt"
     conda: "../envs/biopython.yaml"
+    params:
+        script=os.path.join(WORKFLOW_ROOT, "scripts", "DnDs.py"),
     shell:
-        "python workflow/scripts/DnDs.py --alignments {input} --output {output} --force"
+        "python {params.script} --alignments {input} --output {output} --force"
 
 # get all single-copy orthogroups
 def all_ogs(wildcards):
@@ -130,10 +132,11 @@ rule PnPs:
     conda: "../envs/pnps.yaml"
     params:
         separator=config["species"][config["ingroup"]].get("snps_separator", ","),
+        script=os.path.join(WORKFLOW_ROOT, "scripts", "PnPs.py"),
     log:
         "logs/PnPs.log",
     shell:
-        "python workflow/scripts/PnPs.py --gff {input.gff} --fasta {input.fasta} --snps {input.snps} --separator \"{params.separator}\" --out results/PnPs > {log} 2>&1"
+        "python {params.script} --gff {input.gff} --fasta {input.fasta} --snps {input.snps} --separator \"{params.separator}\" --out results/PnPs > {log} 2>&1"
 # calculate Pn and Ps with custom script
 # for each SNP, grab the codon falls in
 # classify SNP as syn or nonsyn based on ALT allele

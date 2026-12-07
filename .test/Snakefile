@@ -1,11 +1,12 @@
-# Test case for the workflow catalog: `snakemake --sdm conda --cores 2`.
+# Test case for the workflow catalog:
+#   snakemake -s workflow/Snakefile -d .test --sdm conda --cores 2
 #
-# The data are synthetic (see make_fixtures.py) and small enough to run in
-# seconds once the conda environments exist.
+# Only the PnPs path is built here: it needs no external tools, unlike the
+# DnDs chain (OrthoFinder), and still exercises the config, the CDS parser,
+# the SNP table and the classification.
 #
-# This file composes the workflow itself instead of including
-# ../workflow/Snakefile, so that `rule all` is defined in the main Snakefile
-# and a bare `snakemake` here runs the whole test case.
+# `rule all` is defined here rather than including workflow/Snakefile so that a
+# bare `snakemake` in this directory builds the fast subset.
 
 import os
 
@@ -16,7 +17,8 @@ configfile: "config/config.yaml"
 
 rule all:
     input:
-        expand("results/degenotate/{group}/cds.fa", group=list(config["species"]))
+        "results/PnPs_Pn.csv",
+        "results/PnPs_Ps.csv",
 
 
 include: os.path.join(WORKFLOW_ROOT, "rules/mk.smk")

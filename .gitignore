@@ -7,9 +7,11 @@
 .test/.snakemake/
 .test/logs/
 
-*.csv
-*.txt
 data/
+!.test/data/
+*.csv
+!.test/data/snps.csv
+*.txt
 # Results
 results/
 logs/

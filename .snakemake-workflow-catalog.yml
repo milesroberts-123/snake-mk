@@ -2,11 +2,12 @@ usage:
   mandatory-flags:
     desc: |
       Run from the repository root after editing config/config.yaml. The
-      workflow needs the conda (or apptainer) software stack; add --cores for
-      local execution or use a cluster profile for larger runs.
+      workflow uses the conda software stack; add --cores for local execution
+      or use a cluster profile for larger runs. A container image with all
+      environments can be built from workflow/Dockerfile (see README.md).
     flags: "--sdm conda --cores all"
   software-stack-deployment:
     conda: true
-    apptainer: true
-    apptainer+conda: true
+    apptainer: false
+    apptainer+conda: false
     report: false

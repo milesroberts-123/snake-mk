@@ -1,26 +1,14 @@
-# Synthetic two-species test case. Three genes, two pools; the fixture
-# generator documents what each gene exercises (.test/make_fixtures.py).
+# Synthetic test case for the workflow catalog.
 
-ingroup: hap1
-outgroup: linanthus
+ingroup: ingroup
+outgroup: outgroup
 
 species:
-  hap1:
+  ingroup:
     fasta: data/ingroup.fasta
     gff3: data/ingroup.gff3
-    proteome: data/ingroup.faa
-    chrom_prefix: ""
-    transcript_suffix: ".t1"
-  linanthus:
+    snps: data/snps.csv
+    snps_separator: ","
+  outgroup:
     fasta: data/outgroup.fasta
     gff3: data/outgroup.gff3
-    proteome: data/outgroup.faa
-    chrom_prefix: ""
-    transcript_suffix: ".t1"
-
-pools:
-  pool1: data/pool1.snps.bed
-  pool2: data/pool2.snps.bed
-
-orthology:
-  pairs: data/ortholog_pairs.tsv

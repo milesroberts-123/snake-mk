@@ -1,0 +1,5 @@
+chrom,pos,ref,alt
+hap1_scaffold_1,190,T,G
+hap1_scaffold_1,200,A,C
+hap1_scaffold_2,150,A,C
+hap1_scaffold_2,300,T,G

@@ -137,7 +137,3 @@ rule PnPs:
         "logs/PnPs.log",
     shell:
         "python {params.script} --gff {input.gff} --fasta {input.fasta} --snps {input.snps} --separator \"{params.separator}\" --out results/PnPs > {log} 2>&1"
-# calculate Pn and Ps with custom script
-# for each SNP, grab the codon falls in
-# classify SNP as syn or nonsyn based on ALT allele
-# summarize classifications by transcript ID

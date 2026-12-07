@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Scaffold for the Pn/Ps (polymorphism) half of the MK test.
 
-Provides three reusable pieces and a click command that wires them together:
+Provides four reusable pieces and a click command that wires them together:
 
   * read_cds()    CDS features of a GFF3 as {transcript: [Cds, ...]}
   * read_snps()   a SNP table as a stream of Snp, one row at a time
+  * map_snps_to_cds()  one row per SNP/CDS overlap (PyRanges)
   * Genome        random-access FASTA (pysam), no full-file load
 
 The per-SNP classification and the output table are left to main(), which
@@ -18,7 +19,9 @@ import sys
 from dataclasses import dataclass
 
 import click
+import pandas as pd
 import pysam
+import pyranges as pr
 
 VERSION = "0.1.0"
 
@@ -128,6 +131,56 @@ def read_snps(path, separator="\t"):
             )
 
 
+def checked_snps(path, separator, genome):
+    """Yield SNPs after checking that REF matches the genome sequence."""
+    for snp in read_snps(path, separator):
+        observed = genome.base(snp.chrom, snp.pos)
+        if snp.ref != observed:
+            raise RuntimeError(
+                "reference allele does not match at {0}:{1}: table has {2}, "
+                "FASTA has {3}. Was the SNP table called on this reference?"
+                .format(snp.chrom, snp.pos, snp.ref, observed))
+        yield snp
+
+
+def cds_pyranges(cdss):
+    """Return CDS segments as a PyRanges, converted to 0-based half-open."""
+    rows = [
+        {"Chromosome": cds.chrom, "Start": cds.start - 1, "End": cds.end,
+         "Strand": cds.strand, "transcript": cds.transcript, "gene": cds.gene}
+        for segments in cdss.values() for cds in segments
+    ]
+    if not rows:
+        return None
+    return pr.PyRanges(pd.DataFrame(rows))
+
+
+def snps_pyranges(snps):
+    """Return SNPs as 1-bp PyRanges intervals, 0-based half-open."""
+    rows = [
+        {"Chromosome": snp.chrom, "Start": snp.pos - 1, "End": snp.pos,
+         "ref": snp.ref, "alt": snp.alt}
+        for snp in snps
+    ]
+    if not rows:
+        return None
+    return pr.PyRanges(pd.DataFrame(rows))
+
+
+def map_snps_to_cds(cdss, snps):
+    """Return one row per SNP/CDS overlap as a DataFrame.
+
+    Consumes `snps`: the join holds the SNP table in memory, so read_snps()
+    stays a generator for callers that only stream the table.
+    """
+    cds = cds_pyranges(cdss)
+    snps_gr = snps_pyranges(snps)
+    if cds is None or snps_gr is None:
+        return pd.DataFrame()
+    return snps_gr.join(cds, strandedness=False, suffix="_cds",
+                        apply_strand_suffix=False).df
+
+
 class Genome:
     """Random-access FASTA; a .fai index is created when one is missing."""
 
@@ -205,20 +258,14 @@ def main(gff, snps_path, separator, fasta, out_path, force, log_level):
             "{0} exists; pass --force to overwrite".format(out_path))
 
     cdss = read_cds(gff)
-    snps = read_snps(snps_path, separator)
     genome = Genome(fasta)
     #print(cdss)
     try:
         log.info("%d transcript(s)", len(cdss))
-        count = 0
-        for snp in snps:
-            count += 1
-            log.debug("%s:%d %s>%s base=%s", snp.chrom, snp.pos, snp.ref,
-                      snp.alt, genome.base(snp.chrom, snp.pos))
-            if snp.ref != genome.base(snp.chrom, snp.pos):
-                raise RuntimeError("Reference allele does not match sequence at given position. Are you sure the given reference was the one used to call SNPs?")
-        log.info("%d SNP(s)", count)
-        raise NotImplementedError("TODO: classify each SNP and write the table")
+        hits = map_snps_to_cds(
+            cdss, checked_snps(snps_path, separator, genome))
+        log.info("%d SNP/CDS overlap(s)", len(hits))
+        raise NotImplementedError("TODO: classify each overlap and write the table")
     finally:
         genome.close()
 

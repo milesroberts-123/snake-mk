@@ -6,11 +6,10 @@ outgroup: outgroup
 
 species:
   ingroup:
-    fasta: data/hap1.fasta
-    gff3: data/hap1_expressed.gff3
-    snps: data/snps.csv
-    # field separator in the SNP table
-    snps_separator: ","
+    fasta: data/hap1.fasta # reference sequence for the ingroup species
+    gff3: data/hap1_expressed.gff3 # annotation for the ingroup species
+    snps: data/snps.csv # make sure you do your SNP filtering beforehand!
+    snps_separator: "," # field separator for snp table
   outgroup:
-    fasta: data/hap2.fasta
-    gff3: data/hap2_expressed.gff3
+    fasta: data/hap2.fasta # reference sequence for the outgroup species
+    gff3: data/hap2_expressed.gff3 # annotation for the outgroup species

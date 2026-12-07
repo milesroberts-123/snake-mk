@@ -207,6 +207,7 @@ def main(gff, snps_path, separator, fasta, out_path, force, log_level):
     cdss = read_cds(gff)
     snps = read_snps(snps_path, separator)
     genome = Genome(fasta)
+    #print(cdss)
     try:
         log.info("%d transcript(s)", len(cdss))
         count = 0
@@ -214,6 +215,8 @@ def main(gff, snps_path, separator, fasta, out_path, force, log_level):
             count += 1
             log.debug("%s:%d %s>%s base=%s", snp.chrom, snp.pos, snp.ref,
                       snp.alt, genome.base(snp.chrom, snp.pos))
+            if snp.ref != genome.base(snp.chrom, snp.pos):
+                raise RuntimeError("Reference allele does not match sequence at given position. Are you sure the given reference was the one used to call SNPs?")
         log.info("%d SNP(s)", count)
         raise NotImplementedError("TODO: classify each SNP and write the table")
     finally:

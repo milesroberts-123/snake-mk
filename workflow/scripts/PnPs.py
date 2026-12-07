@@ -133,8 +133,15 @@ def read_snps(path, separator="\t"):
 
 def checked_snps(path, separator, genome):
     """Yield SNPs after checking that REF matches the genome sequence."""
+    log = logging.getLogger("PnPs")
     for snp in read_snps(path, separator):
         observed = genome.base(snp.chrom, snp.pos)
+        if observed not in "ACGT":
+            log.debug("skip %s:%d: FASTA base %s", snp.chrom, snp.pos, observed)
+            continue
+        if snp.ref not in "ACGT":
+            log.debug("skip %s:%d: FASTA base %s", snp.chrom, snp.pos, observed)
+            continue
         if snp.ref != observed:
             raise RuntimeError(
                 "reference allele does not match at {0}:{1}: table has {2}, "

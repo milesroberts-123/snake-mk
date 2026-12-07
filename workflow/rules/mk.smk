@@ -129,7 +129,7 @@ rule PnPs:
         ps = "results/PnPs_Ps.csv"
     conda: "../envs/pnps.yaml"
     params:
-        separator=config["species"]["ingroup"].get("snps_separator", "\t"),
+        separator=config["species"]["ingroup"].get("snps_separator", ","),
     shell:
         "python workflow/scripts/PnPs.py --gff {input.gff} --fasta {input.fasta} --snps {input.snps} --separator \"{params.separator}\" --out results/PnPs"
 # calculate Pn and Ps with custom script

@@ -41,6 +41,6 @@ properties:
             List of SNPs called against ingroup reference genome
         snps_separator:
           type: string
-          default: "\t"
+          default: ","
           description: >-
-            Field separator in the SNP table (default: tab).
+            Field separator in the SNP table (default: comma).

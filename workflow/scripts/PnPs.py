@@ -123,7 +123,7 @@ def read_cds(gff):
     return by_transcript
 
 
-def read_snps(path, separator="\t"):
+def read_snps(path, separator=","):
     """Yield Snp records from a chrom/pos/ref/alt table, 1-based positions."""
     with open(path) as fh:
         for line in fh:
@@ -269,8 +269,8 @@ class Genome:
 )
 @click.option(
     "--separator",
-    default="\t",
-    help="Field separator in the SNP table (default: tab).",
+    default=",",
+    help="Field separator in the SNP table (default: comma).",
 )
 @click.option(
     "--fasta",

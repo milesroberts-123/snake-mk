@@ -5,7 +5,7 @@ Provides four reusable pieces and a click command that wires them together:
 
   * read_cds()    CDS features of a GFF3 as {transcript: [Cds, ...]}
   * read_snps()   a SNP table as a stream of Snp, one row at a time
-  * iter_snp_cds_hits()  one dict per SNP/CDS overlap, streamed in chunks
+  * iter_snp_cds_hits()  one dict per SNP/CDS overlap, one SNP at a time
   * Genome        random-access FASTA (pysam), no full-file load
 
 The per-SNP classification and the output table are left to main(), which
@@ -16,16 +16,15 @@ import logging
 import os
 import re
 import sys
+from bisect import bisect_right
 from dataclasses import dataclass
 
 import click
-import pandas as pd
 import pysam
-import pyranges1 as pr
 
 VERSION = "0.1.0"
 
-CHUNK_SIZE = 100_000
+LOG_EVERY = 1_000_000
 
 
 @dataclass(frozen=True)
@@ -152,58 +151,67 @@ def checked_snps(path, separator, genome):
         yield snp
 
 
-def cds_pyranges(cdss):
-    """Return CDS segments as a PyRanges, converted to 0-based half-open."""
-    rows = [
-        {"Chromosome": cds.chrom, "Start": cds.start - 1, "End": cds.end,
-         "Strand": cds.strand, "phase": cds.phase,
-         "transcript": cds.transcript, "gene": cds.gene}
-        for segments in cdss.values() for cds in segments
-    ]
-    if not rows:
-        return None
-    return pr.PyRanges(pd.DataFrame(rows))
+def build_cds_index(cdss):
+    """Index CDS segments by chromosome for per-position lookups.
 
-
-def _hits_for_chunk(cds, chunk):
-    """Join one chunk of SNPs against the prebuilt CDS PyRanges."""
-    rows = [{"Chromosome": snp.chrom, "Start": snp.pos - 1, "End": snp.pos,
-             "ref": snp.ref, "alt": snp.alt} for snp in chunk]
-    hits = pr.PyRanges(pd.DataFrame(rows)).join_overlaps(
-        cds, strand_behavior="ignore", suffix="_cds")
-    return hits.to_dict("records")
-
-
-def iter_snp_cds_hits(cdss, snps, chunk_size=CHUNK_SIZE):
-    """Yield one dict per SNP/CDS overlap, logging progress per chunk.
-
-    The CDS PyRanges is built once; the SNP table is never materialized as a
-    whole, only `chunk_size` records at a time.
+    Returns {chrom: (starts, segments, max_end)}, with segments sorted by
+    start and max_end[i] the largest end among segments[:i + 1].
     """
-    log = logging.getLogger("PnPs")
-    cds = cds_pyranges(cdss)
-    if cds is None:
-        return
+    by_chrom = {}
+    for segments in cdss.values():
+        for cds in segments:
+            by_chrom.setdefault(cds.chrom, []).append(cds)
 
-    chunk = []
+    index = {}
+    for chrom, segments in by_chrom.items():
+        segments.sort(key=lambda cds: cds.start)
+        starts = [cds.start for cds in segments]
+        max_end = []
+        running = 0
+        for cds in segments:
+            running = max(running, cds.end)
+            max_end.append(running)
+        index[chrom] = (starts, segments, max_end)
+    return index
+
+
+def cds_hits(index, snp):
+    """Return the Cds segments containing one SNP."""
+    starts, segments, max_end = index.get(snp.chrom, ((), (), ()))
+    hits = []
+    i = bisect_right(starts, snp.pos) - 1
+    while i >= 0 and max_end[i] >= snp.pos:
+        if segments[i].end >= snp.pos:
+            hits.append(segments[i])
+        i -= 1
+    return hits
+
+
+def iter_snp_cds_hits(cdss, snps):
+    """Yield one dict per SNP/CDS overlap, one SNP at a time."""
+    log = logging.getLogger("PnPs")
+    index = build_cds_index(cdss)
     processed = 0
     hits_total = 0
     for snp in snps:
-        chunk.append(snp)
         processed += 1
-        if len(chunk) >= chunk_size:
-            hits = _hits_for_chunk(cds, chunk)
-            hits_total += len(hits)
-            log.info("chunk: %d SNP(s) processed, %d hit(s), %d total",
-                     processed, len(hits), hits_total)
-            yield from hits
-            chunk = []
-    if chunk:
-        hits = _hits_for_chunk(cds, chunk)
-        hits_total += len(hits)
-        log.info("chunk: %d SNP(s) processed, %d hit(s), %d total",
-                 processed, len(hits), hits_total)
-        yield from hits
+        for cds in cds_hits(index, snp):
+            hits_total += 1
+            yield {
+                "Chromosome": snp.chrom,
+                "Start": snp.pos - 1,
+                "End": snp.pos,
+                "ref": snp.ref,
+                "alt": snp.alt,
+                "Start_cds": cds.start - 1,
+                "End_cds": cds.end,
+                "Strand": cds.strand,
+                "phase": cds.phase,
+                "transcript": cds.transcript,
+                "gene": cds.gene,
+            }
+        if processed % LOG_EVERY == 0:
+            log.info("%d SNP(s) processed, %d hit(s)", processed, hits_total)
 
 
 class Genome:
@@ -253,13 +261,6 @@ class Genome:
     help="Field separator in the SNP table (default: tab).",
 )
 @click.option(
-    "--chunk-size",
-    type=click.IntRange(min=1),
-    default=CHUNK_SIZE,
-    show_default=True,
-    help="SNPs joined per PyRanges chunk.",
-)
-@click.option(
     "--fasta",
     type=click.Path(exists=True, dir_okay=False, readable=True),
     required=True,
@@ -280,8 +281,7 @@ class Genome:
     show_default=True,
     help="Logging verbosity.",
 )
-def main(gff, snps_path, separator, chunk_size, fasta, out_path, force,
-         log_level):
+def main(gff, snps_path, separator, fasta, out_path, force, log_level):
     """Classify SNPs inside CDS features as synonymous or nonsynonymous."""
     setup_logging(log_level.upper())
     log = logging.getLogger("PnPs")
@@ -297,8 +297,7 @@ def main(gff, snps_path, separator, chunk_size, fasta, out_path, force,
         log.info("%d transcript(s)", len(cdss))
         count = 0
         for hit in iter_snp_cds_hits(
-                cdss, checked_snps(snps_path, separator, genome),
-                chunk_size=chunk_size):
+                cdss, checked_snps(snps_path, separator, genome)):
             count += 1
             log.debug("%s:%d %s>%s in %s", hit["Chromosome"],
                       hit["Start"] + 1, hit["ref"], hit["alt"],

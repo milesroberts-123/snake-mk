@@ -39,3 +39,8 @@ properties:
           type: string
           description: >-
             List of SNPs called against ingroup reference genome
+        snps_separator:
+          type: string
+          default: "\t"
+          description: >-
+            Field separator in the SNP table (default: tab).

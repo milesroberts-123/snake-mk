@@ -9,6 +9,8 @@ species:
     fasta: data/hap1.fasta
     gff3: data/hap1_expressed.gff3
     snps: data/snps.csv
+    # field separator in the SNP table
+    snps_separator: ","
   outgroup:
     fasta: data/hap2.fasta
     gff3: data/hap2_expressed.gff3

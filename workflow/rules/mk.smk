@@ -128,8 +128,10 @@ rule PnPs:
         pn = "results/PnPs_Pn.csv",
         ps = "results/PnPs_Ps.csv"
     conda: "../envs/pnps.yaml"
+    params:
+        separator=config["species"]["ingroup"].get("snps_separator", "\t"),
     shell:
-        "python workflow/scripts/PnPs.py --gff {input.gff} --fasta {input.fasta} --snps {input.snps} --separator , --out results/PnPs"
+        "python workflow/scripts/PnPs.py --gff {input.gff} --fasta {input.fasta} --snps {input.snps} --separator \"{params.separator}\" --out results/PnPs"
 # calculate Pn and Ps with custom script
 # for each SNP, grab the codon falls in
 # classify SNP as syn or nonsyn based on ALT allele

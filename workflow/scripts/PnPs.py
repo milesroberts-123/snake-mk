@@ -5,7 +5,7 @@ Provides four reusable pieces and a click command that wires them together:
 
   * read_cds()    CDS features of a GFF3 as {transcript: [Cds, ...]}
   * read_snps()   a SNP table as a stream of Snp, one row at a time
-  * map_snps_to_cds()  one row per SNP/CDS overlap (PyRanges)
+  * iter_snp_cds_hits()  one dict per SNP/CDS overlap, streamed in chunks
   * Genome        random-access FASTA (pysam), no full-file load
 
 The per-SNP classification and the output table are left to main(), which
@@ -24,6 +24,8 @@ import pysam
 import pyranges1 as pr
 
 VERSION = "0.1.0"
+
+CHUNK_SIZE = 100_000
 
 
 @dataclass(frozen=True)
@@ -162,30 +164,32 @@ def cds_pyranges(cdss):
     return pr.PyRanges(pd.DataFrame(rows))
 
 
-def snps_pyranges(snps):
-    """Return SNPs as 1-bp PyRanges intervals, 0-based half-open."""
-    rows = [
-        {"Chromosome": snp.chrom, "Start": snp.pos - 1, "End": snp.pos,
-         "ref": snp.ref, "alt": snp.alt}
-        for snp in snps
-    ]
-    if not rows:
-        return None
-    return pr.PyRanges(pd.DataFrame(rows))
+def _join_chunk(cds, chunk):
+    """Join one chunk of SNPs against the prebuilt CDS PyRanges."""
+    rows = [{"Chromosome": snp.chrom, "Start": snp.pos - 1, "End": snp.pos,
+             "ref": snp.ref, "alt": snp.alt} for snp in chunk]
+    hits = pr.PyRanges(pd.DataFrame(rows)).join_overlaps(
+        cds, strand_behavior="ignore", suffix="_cds")
+    yield from hits.to_dict("records")
 
 
-def map_snps_to_cds(cdss, snps):
-    """Return one row per SNP/CDS overlap as a DataFrame.
+def iter_snp_cds_hits(cdss, snps, chunk_size=CHUNK_SIZE):
+    """Yield one dict per SNP/CDS overlap, consuming SNPs in chunks.
 
-    Consumes `snps`: the join holds the SNP table in memory, so read_snps()
-    stays a generator for callers that only stream the table.
+    The CDS PyRanges is built once; the SNP table is never materialized as a
+    whole, only `chunk_size` records at a time.
     """
     cds = cds_pyranges(cdss)
-    snps_gr = snps_pyranges(snps)
-    if cds is None or snps_gr is None:
-        return pd.DataFrame()
-    return snps_gr.join_overlaps(cds, strand_behavior="ignore",
-                                  suffix="_cds")
+    if cds is None:
+        return
+    chunk = []
+    for snp in snps:
+        chunk.append(snp)
+        if len(chunk) >= chunk_size:
+            yield from _join_chunk(cds, chunk)
+            chunk = []
+    if chunk:
+        yield from _join_chunk(cds, chunk)
 
 
 class Genome:
@@ -269,9 +273,14 @@ def main(gff, snps_path, separator, fasta, out_path, force, log_level):
     #print(cdss)
     try:
         log.info("%d transcript(s)", len(cdss))
-        hits = map_snps_to_cds(
-            cdss, checked_snps(snps_path, separator, genome))
-        log.info("%d SNP/CDS overlap(s)", len(hits))
+        count = 0
+        for hit in iter_snp_cds_hits(
+                cdss, checked_snps(snps_path, separator, genome)):
+            count += 1
+            log.debug("%s:%d %s>%s in %s", hit["Chromosome"],
+                      hit["Start"] + 1, hit["ref"], hit["alt"],
+                      hit["transcript"])
+        log.info("%d SNP/CDS overlap(s)", count)
         raise NotImplementedError("TODO: classify each overlap and write the table")
     finally:
         genome.close()

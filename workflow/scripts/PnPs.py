@@ -321,7 +321,7 @@ def main(gff, snps_path, separator, fasta, out_path, force, log_level):
                 log.debug("Skipping this SNP because it is close to a exon-exon junction.")
                 continue
             codon_start = 0
-            for x in range(hit["Start_cds"] + hit["phase"], hit["End_cds"], 3):
+            for x in range(hit["Start_cds"] + hit["phase"] + 1, hit["End_cds"], 3):
                 if x <= snp_pos:
                     codon_start = x
                 if x > snp_pos:
@@ -339,6 +339,10 @@ def main(gff, snps_path, separator, fasta, out_path, force, log_level):
             alt_codon = codon[:snp_index] + snp_seq + codon[(snp_index + 1):]
             alt_prot = translate(alt_codon)
 
+            if alt_prot == "X" or ref_prot == "X":
+                log.debug("Skipping codon that contains ambiguous bases")
+                continue
+
             transcript = hit["transcript"]
             if ref_prot != alt_prot:
                 log.debug("Nonsynonymous mutation")
@@ -347,18 +351,20 @@ def main(gff, snps_path, separator, fasta, out_path, force, log_level):
                 log.debug("Synonymous mutation")
                 Ps_counts[transcript] = Ps_counts.get(transcript, 0) + 1
 
+        log.info("Writing nonsynoymous counts...")
         with open(out_path + "_Pn.csv", "w", newline="", encoding="utf-8") as f:
             writer = csv.writer(f)
             writer.writerow(["Transcript", "Pn"])  # Optional: write column headers
             writer.writerows(Pn_counts.items())
-        
+
+        log.info("Writing synonymous counts...")
         with open(out_path + "_Ps.csv", "w", newline="", encoding="utf-8") as f:
             writer = csv.writer(f)
             writer.writerow(["Transcript", "Ps"])  # Optional: write column headers
             writer.writerows(Ps_counts.items())
 
         log.info("%d SNP/CDS overlap(s)", count)
-        raise NotImplementedError("TODO: classify each overlap and write the table")
+        log.info("Done! :D")
     finally:
         genome.close()
 

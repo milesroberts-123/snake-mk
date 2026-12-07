@@ -322,7 +322,8 @@ def main(gff, snps_path, separator, fasta, out_path, force, log_level):
                 continue
             if hit["End_cds"] - snp_pos <= 2:
                 log.debug("Skipping this SNP because it is within 2 bp of an upstream exon junction.")
-            
+                continue
+
             # find codon start
             codon_start = 0
             for x in range(hit["Start_cds"] + hit["phase"] + 1, hit["End_cds"], 3):

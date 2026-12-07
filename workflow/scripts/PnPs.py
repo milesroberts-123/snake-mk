@@ -315,17 +315,22 @@ def main(gff, snps_path, separator, fasta, out_path, force, log_level):
             log.debug("%s:%d %s>%s in %s, CDS: %s..%s %s %s", hit["Chromosome"],
                       hit["Start"] + 1, hit["ref"], hit["alt"],
                       hit["transcript"], hit["Start_cds"], hit["End_cds"], hit["Strand"], hit["phase"])
-            # figure out codon
+            # drop snps close to exon junctions because they're a headache
             snp_pos = hit["Start"] + 1
             if snp_pos - hit["Start_cds"] <= 2:
-                log.debug("Skipping this SNP because it is close to a exon-exon junction.")
+                log.debug("Skipping this SNP because it is within 2 bp of a downstream exon junction.")
                 continue
+            if hit["End_cds"] - snp_pos <= 2:
+                log.debug("Skipping this SNP because it is within 2 bp of an upstream exon junction.")
+            
+            # find codon start
             codon_start = 0
             for x in range(hit["Start_cds"] + hit["phase"] + 1, hit["End_cds"], 3):
                 if x <= snp_pos:
                     codon_start = x
                 if x > snp_pos:
                     break
+            # collect codon sequence
             codon_end = codon_start + 2
             codon = genome.fetch(hit["Chromosome"], codon_start, codon_end)
             if hit["Strand"] == "-":
@@ -338,11 +343,10 @@ def main(gff, snps_path, separator, fasta, out_path, force, log_level):
             ref_prot = translate(codon)
             alt_codon = codon[:snp_index] + snp_seq + codon[(snp_index + 1):]
             alt_prot = translate(alt_codon)
-
+            # classify snps
             if alt_prot == "X" or ref_prot == "X":
                 log.debug("Skipping codon that contains ambiguous bases")
                 continue
-
             transcript = hit["transcript"]
             if ref_prot != alt_prot:
                 log.debug("Nonsynonymous mutation")

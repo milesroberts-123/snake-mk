@@ -153,7 +153,7 @@ def checked_snps(path, separator, genome):
             log.debug("skip %s:%d: FASTA base %s", snp.chrom, snp.pos, observed)
             continue
         if snp.ref not in "ACGT":
-            log.debug("skip %s:%d: FASTA base %s", snp.chrom, snp.pos, observed)
+            log.debug("skip %s:%d: SNP ref %s", snp.chrom, snp.pos, snp.ref)
             continue
         if snp.ref != observed:
             raise RuntimeError(

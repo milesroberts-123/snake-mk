@@ -121,17 +121,19 @@ rule aggDnDs:
 
 rule PnPs:
     input:
-        snps = config["species"]["ingroup"]["snps"],
-        gff = config["species"]["ingroup"]["gff3"],
-        fasta = config["species"]["ingroup"]["fasta"]
+        snps = lambda wc: config["species"][config["ingroup"]]["snps"],
+        gff = lambda wc: config["species"][config["ingroup"]]["gff3"],
+        fasta = lambda wc: config["species"][config["ingroup"]]["fasta"]
     output:
         pn = "results/PnPs_Pn.csv",
         ps = "results/PnPs_Ps.csv"
     conda: "../envs/pnps.yaml"
     params:
-        separator=config["species"]["ingroup"].get("snps_separator", ","),
+        separator=config["species"][config["ingroup"]].get("snps_separator", ","),
+    log:
+        "logs/PnPs.log",
     shell:
-        "python workflow/scripts/PnPs.py --gff {input.gff} --fasta {input.fasta} --snps {input.snps} --separator \"{params.separator}\" --out results/PnPs"
+        "python workflow/scripts/PnPs.py --gff {input.gff} --fasta {input.fasta} --snps {input.snps} --separator \"{params.separator}\" --out results/PnPs > {log} 2>&1"
 # calculate Pn and Ps with custom script
 # for each SNP, grab the codon falls in
 # classify SNP as syn or nonsyn based on ALT allele

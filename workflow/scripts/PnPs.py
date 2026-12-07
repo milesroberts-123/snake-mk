@@ -303,16 +303,29 @@ def main(gff, snps_path, separator, fasta, out_path, force, log_level):
 
     cdss = read_cds(gff)
     genome = Genome(fasta)
-    print(cdss)
     try:
         log.info("%d transcript(s)", len(cdss))
         count = 0
         for hit in iter_snp_cds_hits(
                 cdss, checked_snps(snps_path, separator, genome)):
             count += 1
-            log.debug("%s:%d %s>%s in %s", hit["Chromosome"],
+            log.debug("%s:%d %s>%s in %s, CDS: %s..%s %s %s", hit["Chromosome"],
                       hit["Start"] + 1, hit["ref"], hit["alt"],
-                      hit["transcript"])
+                      hit["transcript"], hit["Start_cds"], hit["End_cds"], hit["Strand"], hit["phase"])
+            # figure out codon
+            if (hit["Start"] + 1) - hit["Start_cds"] <= 2:
+                log.debug("Skipping this SNP because it is close to a exon-exon junction.")
+                continue
+            codon_start = 0
+            for x in range(hit["Start_cds"] + hit["phase"], hit["End_cds"], 3):
+                if x <= hit["Start"] + 1:
+                    codon_start = x
+                if x > hit["Start"] + 1:
+                    break
+            codon_end = codon_start + 2
+            codon = genome.fetch(hit["Chromosome"], codon_start, codon_end)
+
+            # check if codon translations match
         log.info("%d SNP/CDS overlap(s)", count)
         raise NotImplementedError("TODO: classify each overlap and write the table")
     finally:

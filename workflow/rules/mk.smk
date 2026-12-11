@@ -47,7 +47,10 @@ checkpoint orthofinder:
         directory("results/OrthoFinder/Results_checkpoint/Single_Copy_Orthologue_Sequences")
     conda: "../envs/orthofinder.yaml"
     shell:
-        "orthofinder -f results/ -t {threads} -a {threads} -n checkpoint"
+        """
+        rm -r results/OrthoFinder/Results_checkpoint/
+        orthofinder -f results/ -t {threads} -a {threads} -n checkpoint
+        """
 
 # grab all files in an output directory
 def get_sc_og(output_dir):

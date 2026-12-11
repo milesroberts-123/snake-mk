@@ -11,5 +11,5 @@ species:
     snps: data/snps.csv # make sure you do your SNP filtering beforehand!
     snps_separator: "," # field separator for snp table
   outgroup:
-    fasta: data/hap2.fasta # reference sequence for the outgroup species
-    gff3: data/hap2_expressed.gff3 # annotation for the outgroup species
+    gff3: data/Linanthus_parryae.gff3 # data/hap2.fasta # reference sequence for the outgroup species
+    fasta: data/Linanthus_parryae_spaceless.fasta # data/hap2_expressed.gff3 # annotation for the outgroup species
